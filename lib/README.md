@@ -10,6 +10,19 @@ npm install @fylar/office-sdk
 
 ## Usage
 
+For Vite, register the Runtime deployment plugin once in `vite.config.js`:
+
+```js
+import { defineConfig } from "vite";
+import officeSdk from "@fylar/office-sdk/vite";
+
+export default defineConfig({
+  plugins: [officeSdk()]
+});
+```
+
+Then use the package default export in application code:
+
 ```ts
 import OfficeSdk from "@fylar/office-sdk";
 
@@ -31,18 +44,19 @@ const { widget } = await OfficeSdk.createfile(1, options);
 const app = await widget.mount("#office-container").render();
 ```
 
-Optional runtime preloading is available through:
+Optional runtime preloading is available from the deployed Runtime directory:
 
 ```ts
-import "@fylar/office-sdk/preload";
+const preloadUrl = new URL("/fylar-office-sdk/preload.js", window.location.origin).href;
+void import(/* @vite-ignore */ preloadUrl);
 ```
 
-`UI.js` loads `style.css` automatically. The stylesheet can also be imported
-explicitly when early loading is preferred:
+`UI.js` loads `style.css` automatically. The stylesheet can also be loaded
+explicitly from `/fylar-office-sdk/style.css` when early loading is preferred.
 
-```ts
-import "@fylar/office-sdk/style.css";
-```
+The Vite integration serves the Runtime from `/fylar-office-sdk/` during development
+and copies it unchanged to `dist/fylar-office-sdk/` during production builds. The
+Runtime, Worker, WASM, locale, and vendor files are not bundled into application code.
 
 ## Runtime requirements
 
@@ -50,10 +64,9 @@ The SDK is browser-only and requires a modern environment with ES modules,
 dynamic imports, Web Workers, Shared Workers, WebAssembly, IndexedDB, `Blob`,
 and `ArrayBuffer` support.
 
-The runtime resolves its workers, WebAssembly modules, locale data, and styles
-relative to the SDK module URL. Do not copy only `UI.js`; preserve the complete
-package directory structure when serving the package as static assets. When
-using a bundler, confirm that those runtime asset URLs and files are emitted.
+Keep the deployed Runtime directory structure unchanged. The adapter loads `UI.js`
+from `/fylar-office-sdk/`, and the Runtime resolves its workers, WebAssembly modules,
+locale data, and styles relative to that static location.
 
 ## Documentation
 

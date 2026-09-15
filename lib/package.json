@@ -1,6 +1,6 @@
 {
   "name": "@fylar/office-sdk",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Commercial browser SDK for viewing and editing DOCX, XLSX, and PPTX documents.",
   "license": "SEE LICENSE IN legal.txt",
   "author": "Fylar",
@@ -25,9 +25,9 @@
     "directory": "lib"
   },
   "type": "module",
-  "main": "./UI.js",
-  "module": "./UI.js",
-  "types": "./UI.d.ts",
+  "main": "./bundler.js",
+  "module": "./bundler.js",
+  "types": "./bundler.d.ts",
   "style": "./style.css",
   "files": [
     "*.js",
@@ -37,15 +37,16 @@
     "legal.txt",
     "THIRD_PARTY_NOTICES",
     "README.md",
+    "integrations/",
     "locale-assets/",
     "vendor/",
     "worker/"
   ],
   "exports": {
     ".": {
-      "types": "./UI.d.ts",
-      "import": "./UI.js",
-      "default": "./UI.js"
+      "types": "./bundler.d.ts",
+      "import": "./bundler.js",
+      "default": "./bundler.js"
     },
     "./UI": {
       "types": "./UI.d.ts",
@@ -65,9 +66,27 @@
       "import": "./preload.js",
       "default": "./preload.js"
     },
+    "./bundler": {
+      "types": "./bundler.d.ts",
+      "import": "./bundler.js",
+      "default": "./bundler.js"
+    },
+    "./vite": {
+      "types": "./integrations/vite.d.ts",
+      "import": "./integrations/vite.js",
+      "default": "./integrations/vite.js"
+    },
     "./style.css": "./style.css",
     "./manifest.json": "./manifest.json",
     "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "vite": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",

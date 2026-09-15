@@ -1,6 +1,6 @@
 # Fylar Office SDK Examples and Documentation
 
-> **Version**: 1.0.1 | **Last updated**: 2026-09-09
+> **Version**: 1.1.0 | **Last updated**: 2026-09-15
 
 English · [简体中文](./README.zh-CN.md)
 
@@ -11,9 +11,19 @@ npm install @fylar/office-sdk
 ```
 
 The package targets modern browsers and includes its workers, WebAssembly
-modules, locale assets, and styles. Keep the package directory structure intact
-when deploying it as static assets, or use a bundler that preserves the runtime
-asset URLs.
+modules, locale assets, and styles. For Vite, register the Runtime deployment
+plugin once in `vite.config.js`:
+
+```js
+import { defineConfig } from "vite";
+import officeSdk from "@fylar/office-sdk/vite";
+
+export default defineConfig({
+  plugins: [officeSdk()]
+});
+```
+
+Then use the default package export in application code:
 
 ```ts
 import OfficeSdk from "@fylar/office-sdk";
@@ -26,10 +36,29 @@ const { widget } = await OfficeSdk.openfile({
 const app = await widget.mount("#office-container").render();
 ```
 
-Optional runtime preloading is available through:
+The Vite integration serves the Runtime from `/fylar-office-sdk/` during
+development and copies it unchanged to `dist/fylar-office-sdk/` during
+production builds. Runtime, Worker, WebAssembly, locale, and vendor files are
+not bundled into application code.
+
+Optional Runtime preloading is available from the deployed directory:
 
 ```ts
-import "@fylar/office-sdk/preload";
+const preloadUrl = new URL("/fylar-office-sdk/preload.js", window.location.origin).href;
+void import(/* @vite-ignore */ preloadUrl);
+```
+
+For a different deployment path, pass the same `runtimeBaseUrl` to the Vite
+plugin and SDK adapter:
+
+```js
+// vite.config.js
+officeSdk({ runtimeBaseUrl: "/assets/office-sdk/" });
+```
+
+```ts
+// Application entry
+OfficeSdk.configure({ runtimeBaseUrl: "/assets/office-sdk/" });
 ```
 
 ## Directory Overview
@@ -361,8 +390,11 @@ async function replaceFile(file) {
 ## Deployment Notes
 
 - Serve the examples over HTTP/HTTPS. Opening them directly with `file://` is not supported.
-- Deploy the complete `lib/` directory, including `worker/wasm/*.wasm`, `locale-assets/`, and `vendor/`.
+- The default npm export is a bundler adapter. Its Runtime base URL defaults to `/fylar-office-sdk/`.
+- With Vite, add `@fylar/office-sdk/vite` to the Vite plugin list. It serves Runtime files during development and copies them to the production output directory.
+- With another bundler, deploy the files and directories listed by `runtimeFiles` and `runtimeDirectories` in `lib/manifest.json`, then configure the matching URL through `OfficeSdk.configure({ runtimeBaseUrl })`.
+- For direct static-directory integration, deploy the complete `lib/` directory and import `lib/UI.js` instead of the npm package default entry.
 - Configure the server to return `.wasm` files correctly. The recommended MIME type is `application/wasm`.
-- `lib/manifest.json` lists the entry points, workers, WASM files, and internal chunks for deployment allowlist validation.
+- `lib/manifest.json` lists Runtime files and directories, entry points, workers, WASM files, and internal chunks for deployment allowlist validation.
 - `lib/package.json` records the static asset package name, version, entry points, type declarations, and stylesheet entry for delivery identification and tooling.
 - When deploying to a CDN, preserve all relative paths within `lib/`.

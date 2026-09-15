@@ -1,9 +1,32 @@
 {
   "name": "@fylar/office-sdk",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "generatedAt": "2026-09-08T09:10:40.202Z",
   "format": "esm",
   "root": "./",
+  "runtimeFiles": [
+    "./ApiBase.js",
+    "./DropdownPopoverList.js",
+    "./UI.js",
+    "./UI.runtime.js",
+    "./compat-globals.js",
+    "./index_browser.js",
+    "./licenseDefault.js",
+    "./mountDocxApp.js",
+    "./mountPptxApp.js",
+    "./mountXlsxApp.js",
+    "./office.core.js",
+    "./office.locale.js",
+    "./preload.js",
+    "./service-worker.js",
+    "./style.css",
+    "./manifest.json"
+  ],
+  "runtimeDirectories": [
+    "./locale-assets",
+    "./vendor",
+    "./worker"
+  ],
   "entries": {
     "ui": "./UI.js",
     "preload": "./preload.js",

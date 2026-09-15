@@ -1,6 +1,6 @@
 # Fylar Office SDK 示例与文档
 
-> **版本**: 1.0.1 | **最后更新**: 2026-09-09
+> **版本**: 1.1.0 | **最后更新**: 2026-09-15
 
 [English](./README.md) · 简体中文
 
@@ -11,8 +11,18 @@ npm install @fylar/office-sdk
 ```
 
 该包面向现代浏览器，包含所需的 Worker、WebAssembly、语言资源和样式文件。
-以静态资源方式部署时需要保持包目录结构不变；通过构建工具接入时，需要确保
-运行时资源 URL 和相关文件能够被正确保留或输出。
+使用 Vite 时，先在 `vite.config.js` 中注册一次 Runtime 部署插件：
+
+```js
+import { defineConfig } from "vite";
+import officeSdk from "@fylar/office-sdk/vite";
+
+export default defineConfig({
+  plugins: [officeSdk()]
+});
+```
+
+然后在应用代码中使用包的默认导出：
 
 ```ts
 import OfficeSdk from "@fylar/office-sdk";
@@ -25,10 +35,28 @@ const { widget } = await OfficeSdk.openfile({
 const app = await widget.mount("#office-container").render();
 ```
 
-如果需要提前加载运行时资源，可以额外引入：
+Vite 集成会在开发环境通过 `/fylar-office-sdk/` 提供 Runtime，并在生产构建时
+将其原样复制到 `dist/fylar-office-sdk/`。Runtime、Worker、WebAssembly、语言
+和 vendor 文件不会被打包进应用代码。
+
+如果需要提前加载 Runtime，可以从已部署目录动态引入：
 
 ```ts
-import "@fylar/office-sdk/preload";
+const preloadUrl = new URL("/fylar-office-sdk/preload.js", window.location.origin).href;
+void import(/* @vite-ignore */ preloadUrl);
+```
+
+如果需要部署到其他路径，应给 Vite 插件和 SDK adapter 配置相同的
+`runtimeBaseUrl`：
+
+```js
+// vite.config.js
+officeSdk({ runtimeBaseUrl: "/assets/office-sdk/" });
+```
+
+```ts
+// 应用入口
+OfficeSdk.configure({ runtimeBaseUrl: "/assets/office-sdk/" });
 ```
 
 ## 目录说明
@@ -359,8 +387,11 @@ async function replaceFile(file) {
 ## 部署注意事项
 
 - 需要通过 HTTP/HTTPS 静态服务访问，不支持直接 `file://` 打开示例。
-- 部署时需要完整复制 `lib/`，包括 `worker/wasm/*.wasm`、`locale-assets/` 和 `vendor/`。
+- npm 默认导出为 bundler adapter，Runtime 默认地址为 `/fylar-office-sdk/`。
+- 使用 Vite 时，需要将 `@fylar/office-sdk/vite` 加入 Vite 插件列表；它会在开发环境提供 Runtime 文件，并在生产构建时复制到输出目录。
+- 使用其他构建工具时，需要部署 `lib/manifest.json` 中 `runtimeFiles` 和 `runtimeDirectories` 列出的内容，并通过 `OfficeSdk.configure({ runtimeBaseUrl })` 配置对应 URL。
+- 直接以静态目录接入时，需要完整部署 `lib/`，并导入 `lib/UI.js`，而不是使用 npm 包的默认入口。
 - 服务器需要能正确返回 `.wasm` 文件；推荐 MIME 为 `application/wasm`。
-- `lib/manifest.json` 记录了入口、worker、wasm 和内部 chunk，可用于部署侧白名单校验。
+- `lib/manifest.json` 记录了 Runtime 文件和目录、入口、worker、wasm 和内部 chunk，可用于部署侧白名单校验。
 - `lib/package.json` 记录了静态资源包的名称、版本、入口、类型声明和样式入口，便于交付识别和工具侧读取元信息。
 - 如果部署到 CDN，请保持 `lib` 内部文件的相对路径关系不变。

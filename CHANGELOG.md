@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+
+- Added a bundler adapter as the default npm entry point.
+- Added the `@fylar/office-sdk/vite` integration to serve Runtime assets during
+  development and copy them into production builds.
+- Added Runtime file and directory allowlists to `lib/manifest.json` for
+  deterministic deployment.
+
+### Changed
+
+- Runtime, Worker, WebAssembly, locale, and vendor assets are deployed as a
+  static directory instead of being bundled into application code.
+- Updated the npm package documentation for the new Vite integration and
+  configurable Runtime base URL.
+
 ## 1.0.1
 
 ### Fixed

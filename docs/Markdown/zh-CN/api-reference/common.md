@@ -66,7 +66,7 @@ const { widget } = await OfficeSdk.openfile(
     userData: {
       userId: "u1",
       clientId: "web-001",
-      nickName: "Alice",
+      commonName: "Alice",
       avatar: "https://example.com/avatar.png",
       opts: { color: "#2F80ED" }
     },
@@ -135,7 +135,7 @@ type OfficeWidgetFileData = {
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `docId` | 否 | 文档 ID，用于缓存和实例生命周期标识。不传时 SDK 会根据文件信息生成。 |
-| `fileName` | 是 | 文件名，用扩展名识别文档类型。当前 `openfile(...)` 支持 `doc`、`docx`、`xls`、`xlsx`、`pptx`。 |
+| `fileName` | 是 | 文件名，用扩展名识别文档类型。当前 `openfile(...)` 支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`es`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`。 |
 | `file` | 是 | 文件内容或浏览器可访问的文件地址。支持 `File`/`Blob`、`ArrayBuffer`、`TypedArray`，以及 `blob:`、`data:`、`http(s):`、`file:`、以 `/` 开头的绝对路径、以 `./` 或 `../` 开头的相对路径。普通字符串（如 `files/a.docx`）不会被识别为 URL。不能传 `null` 或 `undefined`。 |
 
 URL 打开示例：
@@ -162,7 +162,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -180,7 +180,7 @@ type OfficeSdkOpenMode = {
 
 | 字段 | 说明 |
 | --- | --- |
-| `userData` | 当前用户信息。不传时会补默认用户：`nickName: "Local User"`、`avatar: ""`、`opts.color: "#2F80ED"`。 |
+| `userData` | 当前用户信息。不传时会补默认用户：`commonName: "Local User"`、`avatar: ""`、`opts.color: "#2F80ED"`。 |
 | `uiOptions.showTopBar` | 是否显示顶部工具栏。不传时使用 SDK 默认布局。 |
 | `uiOptions.showBottomBar` | 是否显示底部状态栏。不传时使用 SDK 默认布局。 |
 | `mode.readOnly` | 是否以只读模式打开。`true` 时 SDK 会在文档加载后设置只读状态。 |
@@ -288,7 +288,7 @@ try {
 | `no-file` | 未传入文件内容，或用户尚未选择文件。 | 确认 `fileData.file` 是有效的 `File`、`Blob`、`ArrayBuffer`、`TypedArray` 或 URL 字符串。 |
 | `missing-file-name` | 缺少 `fileName`。 | 传入带扩展名的 `fileName`，SDK 会根据扩展名识别文档类型。 |
 | `no-container` | 挂载容器不存在或尚未渲染。 | 确认 `mount(...)` 传入的选择器或 `HTMLElement` 有效，并在 DOM 挂载后调用。 |
-| `unsupported` | 文件扩展名不在支持范围内。 | 当前主流程支持 `doc`、`docx`、`xls`、`xlsx`、`pptx`。 |
+| `unsupported` | 文件扩展名不在支持范围内。 | 当前主流程支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`es`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`。 |
 | `asset` | `worker`、`wasm`、语言包或运行时 chunk 加载失败。 | 确认完整部署 `lib/`，服务器能访问 `worker/`、`worker/wasm/`、`locale-assets/`、`vendor/`，并正确返回 `.wasm` MIME。 |
 | `open-failed` | SDK 未返回可挂载的 `widget`。 | 记录原始错误和 `fileData`，检查文件是否损坏或运行时资源是否完整。 |
 | `cancelled` | 新的打开请求接管了当前 viewer。 | 通常无需展示为失败；重新打开文件时可忽略该错误。 |

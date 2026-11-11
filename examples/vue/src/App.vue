@@ -84,6 +84,7 @@
         :open-options="openOptions"
         @status="onStatus"
         @error="onError"
+        @created="handleDocumentCreated"
       />
     </section>
   </div>
@@ -156,6 +157,14 @@ function createNewFile() {
     fileInputRef.value.value = "";
   }
   openRequestId.value += 1;
+}
+
+function handleDocumentCreated(result) {
+  selectedFile.value = null;
+  fileName.value = result.fileData.fileName;
+  if (fileInputRef.value) {
+    fileInputRef.value.value = "";
+  }
 }
 
 function reset() {

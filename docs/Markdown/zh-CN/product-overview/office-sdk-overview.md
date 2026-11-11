@@ -39,9 +39,9 @@ Office SDK 当前提供以下基础能力：
 
 当前主流程支持以下文档类型：
 
-- Word：`.doc`、`.docx`
-- Excel：`.xls`、`.xlsx`
-- PowerPoint：`.pptx`
+- Word：`.doc`、`.docx`、`.docm`、`.dotm`、`.dotx`、`.docxf`、`.oform`、`.wps`
+- Excel：`.xls`、`.xlsx`、`.xltm`、`.xltx`、`.xlsm`、`.es`
+- PowerPoint：`.ppt`、`.pptx`、`.pptm`、`.ppsm`、`.ppsx`、`.potm`、`.potx`
 
 ## 集成方式
 

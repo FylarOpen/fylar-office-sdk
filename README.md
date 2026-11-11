@@ -1,8 +1,10 @@
 # Fylar Office SDK Examples and Documentation
 
-> **Version**: 1.1.0 | **Last updated**: 2026-09-15
+> **Version**: 1.2.0 | **Last updated**: 2026-11-11
 
 English · [简体中文](./README.zh-CN.md)
+
+When upgrading to 1.2.0, rename `userData.nickName` to `userData.commonName`.
 
 ## Install from npm
 
@@ -208,7 +210,7 @@ const { widget } = await OfficeSdk.openfile(
   {
     userData: {
       userId: "u1",
-      nickName: "Alice"
+      commonName: "Alice"
     },
     uiOptions: {
       showTopBar: true,
@@ -266,7 +268,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -276,7 +278,7 @@ type OfficeSdkUser = {
 | --- | --- | --- |
 | `clientId` | `string` | Optional. Client identifier. |
 | `userId` | `string` | Optional. User ID. |
-| `nickName` | `string` | Optional. User display name. |
+| `commonName` | `string` | Optional. User display name. |
 | `avatar` | `string` | Optional. User avatar URL. |
 | `opts` | `Record<string, unknown>` | Optional. Custom fields for the integrating application. |
 

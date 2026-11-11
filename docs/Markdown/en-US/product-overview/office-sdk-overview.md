@@ -39,9 +39,9 @@ Office SDK currently provides these core capabilities:
 
 The main document-opening flow currently supports:
 
-- Word: `.doc`, `.docx`
-- Excel: `.xls`, `.xlsx`
-- PowerPoint: `.pptx`
+- Word: `.doc`, `.docx`, `.docm`, `.dotm`, `.dotx`, `.docxf`, `.oform`, `.wps`
+- Excel: `.xls`, `.xlsx`, `.xltm`, `.xltx`, `.xlsm`, `.es`
+- PowerPoint: `.ppt`, `.pptx`, `.pptm`, `.ppsm`, `.ppsx`, `.potm`, `.potx`
 
 ## Integration Model
 

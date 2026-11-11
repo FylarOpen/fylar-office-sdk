@@ -44,6 +44,13 @@ const { widget } = await OfficeSdk.createfile(1, options);
 const app = await widget.mount("#office-container").render();
 ```
 
+For a reusable widget controller, use `await OfficeSdk.createWidget(options)`.
+It provides `openFile(fileData, options)`, `createFile(docType, fileName)`, and
+`addCreateFileCallback(callback)`. Access the local document list with
+`await OfficeSdk.getFileList()`.
+
+When upgrading to 1.2.0, rename `userData.nickName` to `userData.commonName`.
+
 Optional runtime preloading is available from the deployed Runtime directory:
 
 ```ts

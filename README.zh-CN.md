@@ -1,8 +1,10 @@
 # Fylar Office SDK 示例与文档
 
-> **版本**: 1.1.0 | **最后更新**: 2026-09-15
+> **版本**: 1.2.0 | **最后更新**: 2026-11-11
 
 [English](./README.md) · 简体中文
+
+升级到 1.2.0 时，请将 `userData.nickName` 改为 `userData.commonName`。
 
 ## 通过 npm 安装
 
@@ -205,7 +207,7 @@ const { widget } = await OfficeSdk.openfile(
   {
     userData: {
       userId: "u1",
-      nickName: "Alice"
+      commonName: "Alice"
     },
     uiOptions: {
       showTopBar: true,
@@ -263,7 +265,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -273,7 +275,7 @@ type OfficeSdkUser = {
 | --- | --- | --- |
 | `clientId` | `string` | 可选。客户端标识。 |
 | `userId` | `string` | 可选。用户 ID。 |
-| `nickName` | `string` | 可选。用户昵称。 |
+| `commonName` | `string` | 可选。用户昵称。 |
 | `avatar` | `string` | 可选。用户头像地址。 |
 | `opts` | `Record<string, unknown>` | 可选。业务侧扩展字段。 |
 

@@ -20,10 +20,21 @@ const props = defineProps({
   openOptions: { type: Object, default: () => ({}) },
 });
 
-const emit = defineEmits(["status", "error"]);
+const emit = defineEmits(["status", "error", "created"]);
 
 const viewerRef = ref(null);
-const controller = createOfficeController({ OfficeUI });
+const controller = createOfficeController({
+  OfficeUI,
+  onDocumentCreated(result) {
+    emit("error", null);
+    emit("status", `${result.fileData.fileName} 已创建`);
+    emit("created", result);
+  },
+  onError(error) {
+    emit("status", "新建失败");
+    emit("error", classifyError(error));
+  },
+});
 let activeRequestId = 0;
 
 async function openCurrentFile() {

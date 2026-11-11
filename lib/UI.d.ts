@@ -3,7 +3,7 @@ export type OfficeSdkLocale = "zh-CN" | "en-US" | (string & {});
 export interface OfficeSdkUser {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 }
@@ -22,6 +22,17 @@ export interface OfficeSdkCoreExt {
   coediting?: unknown;
   license?: unknown;
   watermark?: string;
+  /** 打开时由 SDK 根据 options.mode 填充，语言缺省时使用 locale。 */
+  mode?: OfficeSdkOpenMode;
+  session?:{
+    /** 会话状态，未传入时默认为 0；新建文档时传 2（BAMBOO_SESSION_STATUS.NEW_DOCUMENT） */
+    status?: number;
+    /** 会话类型，未传入时 SDK 默认为 1（BAMBOO_SESSION_TYPE.SDK） */
+    type?: number;
+  },
+  fileOpts?: {
+    [key: string]: unknown;
+  };
 }
 
 export interface OfficeSdkOpenOptions {
@@ -34,7 +45,24 @@ export interface OfficeSdkOpenOptions {
 export interface OfficeWidgetFileData {
   docId?: string;
   fileName: string;
-  file: Blob | ArrayBuffer | ArrayBufferView | string;
+  file: Blob | ArrayBuffer | ArrayBufferView | string | null;
+}
+
+export interface OfficeFileListItem {
+  docId: string;
+  draftIndex: number;
+  title: string;
+  mimeType: string;
+  timeStamp: string;
+}
+
+export interface OfficeFileListApi {
+  getFileList(): Promise<OfficeFileListItem[]>;
+  deleteFile(docId: string): Promise<boolean>;
+  updateFileName(docId: string, title: string): Promise<boolean>;
+  getFileContent(docId: string): Promise<Uint8Array | null>;
+  clearList(): Promise<void>;
+  getListSize(): Promise<string>;
 }
 
 export type OfficeComponentEventStatus =
@@ -415,21 +443,36 @@ export interface PptxRenderedApp extends OfficeRenderedApp {
   UndoRedo: OfficeUndoRedoApi;
 }
 
-export interface OfficeWidgetApp<TApp extends OfficeRenderedApp = OfficeRenderedApp> {
-  mount(target: string | HTMLElement): OfficeWidgetApp<TApp>;
+export interface OfficeDocumentApp<TApp extends OfficeRenderedApp = OfficeRenderedApp> {
+  mount(target: string | HTMLElement): OfficeDocumentApp<TApp>;
   render(): Promise<TApp>;
   close(): Promise<void>;
+  readonly fileData: OfficeWidgetFileData;
   readonly docId: string;
   readonly docType: number;
   readonly docTypeName: string | null;
 }
 
+export type OfficeWidgetApp<TApp extends OfficeRenderedApp = OfficeRenderedApp> = OfficeDocumentApp<TApp>;
+
+export interface OfficeWidget {
+  openFile(fileData: OfficeWidgetFileData, options?: OfficeSdkOpenOptions | null): Promise<OfficeDocumentApp>;
+  createFile(docType: OfficeWidgetCreateDocType, fileName?: string): Promise<OfficeDocumentApp | void>;
+  addCreateFileCallback(callback: OfficeWidgetCreateFileCallback): void;
+}
+
 export interface OfficeWidgetOpenResult<TApp extends OfficeRenderedApp = OfficeRenderedApp> {
   docType: number;
   widget: OfficeWidgetApp<TApp>;
+  fileData?: OfficeWidgetFileData;
 }
 
 export type OfficeWidgetCreateDocType = 1 | 2 | 3;
+
+export type OfficeWidgetCreateFileCallback = (
+  docType: OfficeWidgetCreateDocType,
+  fileName: string
+) => void | Promise<void>;
 
 export interface DocxOfficeWidgetFileData extends OfficeWidgetFileData {
   fileName: `${string}.doc` | `${string}.docx` | `${string}.DOC` | `${string}.DOCX`;
@@ -447,6 +490,10 @@ export type OfficeSdkRenderedApp = OfficeRenderedApp;
 export type OfficeSdkDocxRenderedApp = DocxRenderedApp;
 export type OfficeSdkXlsxRenderedApp = XlsxRenderedApp;
 export type OfficeSdkPptxRenderedApp = PptxRenderedApp;
+
+export declare function createWidget(
+  options?: OfficeSdkOpenOptions | null | undefined
+): Promise<OfficeWidget>;
 
 export declare function openfile(
   fileData: DocxOfficeWidgetFileData,
@@ -481,9 +528,13 @@ export declare function createfile(
   options?: OfficeSdkOpenOptions | null | undefined
 ): Promise<OfficeWidgetOpenResult>;
 
+export declare function getFileList(): Promise<OfficeFileListApi | null>;
+
 declare const officeWidgetUi: {
+  createWidget: typeof createWidget;
   openfile: typeof openfile;
   createfile: typeof createfile;
+  getFileList: typeof getFileList;
 };
 
 export default officeWidgetUi;

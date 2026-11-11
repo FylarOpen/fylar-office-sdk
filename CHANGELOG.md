@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- Exposed `createWidget()` and `getFileList()` through the npm adapter, matching
+  the new Runtime exports and TypeScript declarations.
+- Included image editor chunks, SQLite workers and WebAssembly modules, and
+  localized blank document samples in the published Runtime.
+
+### Changed
+
+- Updated the SDK Runtime to the build generated on 2026-11-11.
+- Renamed `userData.nickName` to `userData.commonName`. Existing integrations
+  must update this field when upgrading.
+- Updated the HTML, React, Vue, and full evaluation examples to handle documents
+  created from the SDK UI, and synchronized the bundled API documentation.
+- Extended the Runtime deployment manifest and npm file list to include the
+  new manifest loader and `assets/` directory.
+
 ## 1.1.0
 
 ### Added

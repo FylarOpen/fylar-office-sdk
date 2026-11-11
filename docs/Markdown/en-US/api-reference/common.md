@@ -66,7 +66,7 @@ const { widget } = await OfficeSdk.openfile(
     userData: {
       userId: "u1",
       clientId: "web-001",
-      nickName: "Alice",
+      commonName: "Alice",
       avatar: "https://example.com/avatar.png",
       opts: { color: "#2F80ED" }
     },
@@ -135,7 +135,7 @@ type OfficeWidgetFileData = {
 | Field | Required | Description |
 | --- | --- | --- |
 | `docId` | No | Document ID used for caching and instance lifecycle identification. If omitted, the SDK generates one from file information. |
-| `fileName` | Yes | File name. The extension identifies the document type. `openfile(...)` currently supports `doc`, `docx`, `xls`, `xlsx`, and `pptx`. |
+| `fileName` | Yes | File name. The extension identifies the document type. `openfile(...)` currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, and `es`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, and `potx`. |
 | `file` | Yes | File content or a browser-accessible file URL. Supports `File`/`Blob`, `ArrayBuffer`, `TypedArray`, plus `blob:`, `data:`, `http(s):`, `file:`, absolute paths beginning with `/`, and relative paths beginning with `./` or `../`. A plain string such as `files/a.docx` is not recognized as a URL. Do not pass `null` or `undefined`. |
 
 URL example:
@@ -162,7 +162,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -180,7 +180,7 @@ type OfficeSdkOpenMode = {
 
 | Field | Description |
 | --- | --- |
-| `userData` | Current user information. If omitted, a default user is filled in: `nickName: "Local User"`, `avatar: ""`, and `opts.color: "#2F80ED"`. |
+| `userData` | Current user information. If omitted, a default user is filled in: `commonName: "Local User"`, `avatar: ""`, and `opts.color: "#2F80ED"`. |
 | `uiOptions.showTopBar` | Whether to show the top toolbar. If omitted, the SDK default layout is used. |
 | `uiOptions.showBottomBar` | Whether to show the bottom status bar. If omitted, the SDK default layout is used. |
 | `mode.readOnly` | Whether to open in read-only mode. When `true`, the SDK sets read-only state after the document loads. |
@@ -288,7 +288,7 @@ Common error categories:
 | `no-file` | File content was not passed, or the user has not selected a file. | Ensure `fileData.file` is a valid `File`, `Blob`, `ArrayBuffer`, `TypedArray`, or URL string. |
 | `missing-file-name` | `fileName` is missing. | Pass a `fileName` with an extension. The SDK identifies document type by extension. |
 | `no-container` | The mount container does not exist or has not rendered yet. | Ensure the selector or `HTMLElement` passed to `mount(...)` is valid and call it after DOM mount. |
-| `unsupported` | The file extension is not supported. | The main document-opening flow currently supports `doc`, `docx`, `xls`, `xlsx`, and `pptx`. |
+| `unsupported` | The file extension is not supported. | The main document-opening flow currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, and `es`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, and `potx`. |
 | `asset` | `worker`, `wasm`, language package, or runtime chunk failed to load. | Confirm the complete `lib/` directory is deployed, `worker/`, `worker/wasm/`, `locale-assets/`, and `vendor/` are accessible, and `.wasm` MIME is correct. |
 | `open-failed` | The SDK did not return a mountable `widget`. | Record the original error and `fileData`; check whether the file is corrupt or runtime assets are incomplete. |
 | `cancelled` | A newer open request took over the current viewer. | Usually no failure UI is needed; ignore it when reopening files. |

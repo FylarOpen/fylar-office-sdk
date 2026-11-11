@@ -27,7 +27,7 @@ export function buildOpenOptions(state = createDefaultState(), demoTag = "demo")
   return {
     userData: {
       userId: `${demoTag}-user`,
-      nickName: `${demoTag} User`,
+      commonName: `${demoTag} User`,
     },
     uiOptions: {
       showTopBar: state.showTopBar,

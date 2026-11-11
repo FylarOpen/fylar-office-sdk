@@ -15,19 +15,39 @@ export default function OfficeViewer({
   openOptions,
   onStatus,
   onError,
+  onCreated,
 }) {
   const containerRef = useRef(null);
   const controllerRef = useRef(null);
   const activeRequestIdRef = useRef(0);
+  const callbacksRef = useRef(null);
+  callbacksRef.current = { onStatus, onError, onCreated };
+
+  function createController() {
+    return createOfficeController({
+      OfficeUI,
+      onDocumentCreated(result) {
+        const callbacks = callbacksRef.current;
+        callbacks.onError?.(null);
+        callbacks.onStatus?.(`${result.fileData.fileName} 已创建`);
+        callbacks.onCreated?.(result);
+      },
+      onError(error) {
+        const callbacks = callbacksRef.current;
+        callbacks.onStatus?.("新建失败");
+        callbacks.onError?.(classifyError(error));
+      },
+    });
+  }
 
   if (!controllerRef.current) {
-    controllerRef.current = createOfficeController({ OfficeUI });
+    controllerRef.current = createController();
   }
 
   useEffect(() => {
     let cancelled = false;
     if (!controllerRef.current) {
-      controllerRef.current = createOfficeController({ OfficeUI });
+      controllerRef.current = createController();
     }
     const controller = controllerRef.current;
     activeRequestIdRef.current = requestId;

@@ -56,7 +56,7 @@ async function closeOfficeWidget(targetWidget) {
   await targetWidget?.close?.();
 }
 
-export function createOfficeController({ OfficeUI } = {}) {
+export function createOfficeController({ OfficeUI, onDocumentCreated, onError } = {}) {
   if (!OfficeUI || typeof OfficeUI.openfile !== "function") {
     throw new Error("OfficeUI is required and must expose openfile");
   }
@@ -67,6 +67,7 @@ export function createOfficeController({ OfficeUI } = {}) {
   let timers = [];
   let animationFrames = [];
   let mountedTo = null;
+  let removeCreateFileListener = null;
   let openGeneration = 0;
   let operationQueue = Promise.resolve();
 
@@ -120,6 +121,8 @@ export function createOfficeController({ OfficeUI } = {}) {
 
   async function cleanupCurrentWidget() {
     clearTimers();
+    removeCreateFileListener?.();
+    removeCreateFileListener = null;
     resizeObserver?.disconnect();
     resizeObserver = null;
 
@@ -192,13 +195,30 @@ export function createOfficeController({ OfficeUI } = {}) {
 
       widget = openedWidget;
       rawApp = renderedApp;
+      const handleCreateFile = (event) => {
+        const createdWidget = event.detail;
+        mountWidget(container, () => ({ widget: createdWidget }), "CREATE_FAILED")
+          .then((created) => onDocumentCreated?.(created))
+          .catch((error) => {
+            if (isOpenCancelledError(error)) {
+              return;
+            }
+            console.error("[office-sdk] create failed", error);
+            onError?.(error);
+          });
+      };
+      container.addEventListener("office-sdk-create-file", handleCreateFile);
+      removeCreateFileListener = () => {
+        container.removeEventListener("office-sdk-create-file", handleCreateFile);
+      };
       observeContainer(container);
       scheduleRefresh();
 
       return {
         widget: openedWidget,
         rawApp: renderedApp,
-        docType: result?.docType ?? null,
+        docType: openedWidget.docType,
+        fileData: openedWidget.fileData,
       };
     });
   }

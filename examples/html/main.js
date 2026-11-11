@@ -177,7 +177,20 @@ function init() {
   }
 
   initialized = true;
-  controller = createOfficeController({ OfficeUI });
+  controller = createOfficeController({
+    OfficeUI,
+    onDocumentCreated(result) {
+      selectedFile = null;
+      els.fileInput.value = "";
+      els.fileName.textContent = result.fileData.fileName;
+      setError(null);
+      setStatus(`${result.fileData.fileName} 已创建`);
+    },
+    onError(error) {
+      setStatus("新建失败");
+      setError(classifyError(error));
+    },
+  });
   els.fileInput.setAttribute("accept", ACCEPT_ATTR);
   setupLangOptions();
   setupCreateDocTypes();

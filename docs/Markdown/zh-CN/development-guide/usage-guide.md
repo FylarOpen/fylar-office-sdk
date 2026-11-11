@@ -20,7 +20,7 @@ const { docType, widget } = await OfficeSdk.openfile(
     userData: {
       userId: "u1",
       clientId: "web-001",
-      nickName: "Alice",
+      commonName: "Alice",
       opts: { color: "#2F80ED" }
     },
     uiOptions: {
@@ -62,7 +62,7 @@ type OfficeWidgetFileData = {
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `docId` | 否 | 文档 ID，用于缓存和实例生命周期标识。不传时 SDK 会根据文件信息生成。 |
-| `fileName` | 是 | 文件名，用扩展名判断类型。当前 `openfile(...)` 支持 `doc`、`docx`、`xls`、`xlsx`、`pptx`。 |
+| `fileName` | 是 | 文件名，用扩展名判断类型。当前 `openfile(...)` 支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`es`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`。 |
 | `file` | 是 | 文件内容或浏览器可访问的地址。支持 `File`/`Blob`、`ArrayBuffer`、`TypedArray`，以及 `blob:`、`data:`、`http(s):`、`file:`、以 `/` 开头的绝对路径、以 `./` 或 `../` 开头的相对路径。普通字符串（如 `files/a.docx`）不会被识别为 URL。不能传 `null` 或 `undefined`。 |
 
 ## options 参数
@@ -77,7 +77,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -95,7 +95,7 @@ type OfficeSdkOpenMode = {
 
 | 字段 | 说明 |
 | --- | --- |
-| `userData` | 当前用户信息。不传时会补默认用户：`nickName: "Local User"`、`avatar: ""`、`opts.color: "#2F80ED"`。 |
+| `userData` | 当前用户信息。不传时会补默认用户：`commonName: "Local User"`、`avatar: ""`、`opts.color: "#2F80ED"`。 |
 | `uiOptions.showTopBar` | 是否显示顶部工具栏。不传时使用 SDK 默认布局。 |
 | `uiOptions.showBottomBar` | 是否显示底部状态栏。不传时使用 SDK 默认布局。 |
 | `mode.readOnly` | 是否以只读模式打开。 |

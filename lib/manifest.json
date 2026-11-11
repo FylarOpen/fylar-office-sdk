@@ -1,32 +1,10 @@
 {
   "name": "@fylar/office-sdk",
-  "version": "1.1.0",
-  "generatedAt": "2026-09-08T09:10:40.202Z",
+  "version": "1.2.0",
+  "generatedAt": "2026-11-11T09:33:30.353Z",
+  "buildTimestamp": 1794389610292,
   "format": "esm",
   "root": "./",
-  "runtimeFiles": [
-    "./ApiBase.js",
-    "./DropdownPopoverList.js",
-    "./UI.js",
-    "./UI.runtime.js",
-    "./compat-globals.js",
-    "./index_browser.js",
-    "./licenseDefault.js",
-    "./mountDocxApp.js",
-    "./mountPptxApp.js",
-    "./mountXlsxApp.js",
-    "./office.core.js",
-    "./office.locale.js",
-    "./preload.js",
-    "./service-worker.js",
-    "./style.css",
-    "./manifest.json"
-  ],
-  "runtimeDirectories": [
-    "./locale-assets",
-    "./vendor",
-    "./worker"
-  ],
   "entries": {
     "ui": "./UI.js",
     "preload": "./preload.js",
@@ -43,13 +21,16 @@
     "documentSamples": "./locale-assets/deploy/sample",
     "vendor": "./vendor",
     "wasmFiles": [
+      "./worker/wa-sqlite-async.wasm",
       "./worker/wasm/bootloader.wasm",
       "./worker/wasm/canvaskit.wasm",
       "./worker/wasm/cfb2ooxml.wasm",
       "./worker/wasm/emfjs.wasm",
+      "./worker/wasm/fxoffice_wasm.wasm",
       "./worker/wasm/omath.wasm",
       "./worker/wasm/ooxmlcrypt.wasm",
       "./worker/wasm/vml2dml.wasm",
+      "./worker/wasm/wa-sqlite-async.wasm",
       "./worker/wasm/wordart_generate.wasm"
     ]
   },
@@ -60,5 +41,30 @@
     "xlsx": "./mountXlsxApp.js",
     "pptx": "./mountPptxApp.js",
     "dropdownPopoverList": "./DropdownPopoverList.js"
-  }
+  },
+  "runtimeFiles": [
+    "./ApiBase.js",
+    "./DropdownPopoverList.js",
+    "./UI.js",
+    "./UI.runtime.js",
+    "./compat-globals.js",
+    "./index_browser.js",
+    "./licenseDefault.js",
+    "./manifest.json",
+    "./manifestLoader.js",
+    "./mountDocxApp.js",
+    "./mountPptxApp.js",
+    "./mountXlsxApp.js",
+    "./office.core.js",
+    "./office.locale.js",
+    "./preload.js",
+    "./service-worker.js",
+    "./style.css"
+  ],
+  "runtimeDirectories": [
+    "./assets",
+    "./locale-assets",
+    "./vendor",
+    "./worker"
+  ]
 }

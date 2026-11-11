@@ -67,6 +67,14 @@ export default function App() {
     setOpenRequestId((current) => current + 1);
   }
 
+  function handleDocumentCreated(result) {
+    setSelectedFile(null);
+    setFileName(result.fileData.fileName);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
   function reset() {
     setSelectedFile(null);
     setFileToOpen(null);
@@ -188,6 +196,7 @@ export default function App() {
           openOptions={openOptions}
           onStatus={setStatusText}
           onError={setErrorInfo}
+          onCreated={handleDocumentCreated}
         />
       </section>
     </div>

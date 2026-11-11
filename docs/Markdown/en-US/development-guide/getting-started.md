@@ -155,7 +155,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -191,7 +191,7 @@ const { widget } = await OfficeSdk.openfile(
   {
     userData: {
       userId: "u1",
-      nickName: "Alice"
+      commonName: "Alice"
     },
     uiOptions: {
       showTopBar: false,

@@ -20,7 +20,7 @@ const { docType, widget } = await OfficeSdk.openfile(
     userData: {
       userId: "u1",
       clientId: "web-001",
-      nickName: "Alice",
+      commonName: "Alice",
       opts: { color: "#2F80ED" }
     },
     uiOptions: {
@@ -62,7 +62,7 @@ type OfficeWidgetFileData = {
 | Field | Required | Description |
 | --- | --- | --- |
 | `docId` | No | Document ID used for caching and instance lifecycle identification. If omitted, the SDK generates one from file information. |
-| `fileName` | Yes | File name. The extension is used to identify the document type. `openfile(...)` currently supports `doc`, `docx`, `xls`, `xlsx`, and `pptx`. |
+| `fileName` | Yes | File name. The extension is used to identify the document type. `openfile(...)` currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, and `es`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, and `potx`. |
 | `file` | Yes | File content or a browser-accessible file URL. Supports `File`/`Blob`, `ArrayBuffer`, `TypedArray`, plus `blob:`, `data:`, `http(s):`, `file:`, absolute paths beginning with `/`, and relative paths beginning with `./` or `../`. A plain string such as `files/a.docx` is not recognized as a URL. Do not pass `null` or `undefined`. |
 
 ## options Parameter
@@ -77,7 +77,7 @@ type OfficeSdkOpenOptions = {
 type OfficeSdkUser = {
   clientId?: string;
   userId?: string;
-  nickName?: string;
+  commonName?: string;
   avatar?: string;
   opts?: Record<string, unknown>;
 };
@@ -95,7 +95,7 @@ type OfficeSdkOpenMode = {
 
 | Field | Description |
 | --- | --- |
-| `userData` | Current user information. If omitted, a default user is filled in: `nickName: "Local User"`, `avatar: ""`, and `opts.color: "#2F80ED"`. |
+| `userData` | Current user information. If omitted, a default user is filled in: `commonName: "Local User"`, `avatar: ""`, and `opts.color: "#2F80ED"`. |
 | `uiOptions.showTopBar` | Whether to show the top toolbar. If omitted, the SDK default layout is used. |
 | `uiOptions.showBottomBar` | Whether to show the bottom status bar. If omitted, the SDK default layout is used. |
 | `mode.readOnly` | Whether to open in read-only mode. |

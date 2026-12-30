@@ -1,10 +1,10 @@
 # DOCX API
 
-DOCX API 通过 `widget.render()` 返回的 `app` 调用：
+DOCX API 通过 `widget.render(target)` 返回的 `app` 调用：
 
 ```ts
 const { widget } = await OfficeSdk.openfile({ docId: "demo-docx", fileName: "demo.docx", file });
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## 组件

@@ -19,7 +19,7 @@ Office SDK 适用于以下场景：
 
 - 负责前端页面集成的开发者
 - 需要在 Web 应用中接入 Office 文档能力的项目团队
-- 负责客户交付和静态资源部署的工程师
+- 负责部署 SDK 静态资源的工程师
 
 ## 核心能力
 
@@ -40,15 +40,15 @@ Office SDK 当前提供以下基础能力：
 当前主流程支持以下文档类型：
 
 - Word：`.doc`、`.docx`、`.docm`、`.dotm`、`.dotx`、`.docxf`、`.oform`、`.wps`
-- Excel：`.xls`、`.xlsx`、`.xltm`、`.xltx`、`.xlsm`、`.es`
-- PowerPoint：`.ppt`、`.pptx`、`.pptm`、`.ppsm`、`.ppsx`、`.potm`、`.potx`
+- Excel：`.xls`、`.xlsx`、`.xltm`、`.xltx`、`.xlsm`、`.ett`、`.et`
+- PowerPoint：`.ppt`、`.pptx`、`.pptm`、`.ppsm`、`.ppsx`、`.potm`、`.potx`、`.dps`
 
 ## 集成方式
 
 Office SDK 采用静态资源包内嵌集成方式，典型流程如下：
 
 1. 获取并部署 `office-sdk/lib/` 静态资源目录
-2. 通过静态路径加载 `UI.js`，SDK 会自动加载 `style.css`
+2. 通过静态路径加载 `UI.js`，SDK 会在首次渲染时自动加载 `style.css`
 3. 按需引入 `preload.js` 提前请求关键运行时资源
 4. 调用 `openfile(...)` 打开文件，或调用 `createfile(...)` 创建文件
 5. 将返回的 `widget` 挂载到目标容器并执行渲染

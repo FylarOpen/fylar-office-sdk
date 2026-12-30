@@ -1,12 +1,6 @@
-const SUPPORTED_EXTENSIONS = [
-  "doc",
-  "docx",
-  "xls",
-  "xlsx",
-  "pptx",
-];
+import { getOfficeFileType } from "../lib/fileType.js";
 
-export const ACCEPT_ATTR = SUPPORTED_EXTENSIONS.map((ext) => `.${ext}`).join(",");
+export { ACCEPT_ATTR } from "../lib/fileType.js";
 
 export const CREATE_DOC_TYPES = [
   { value: 1, key: "docx", label: "Word (DOCX)", fileName: "blank.docx" },
@@ -25,7 +19,7 @@ export function getFileExtension(name = "") {
 
 export function isSupportedOfficeFile(fileOrName) {
   const name = typeof fileOrName === "string" ? fileOrName : fileOrName?.name;
-  return SUPPORTED_EXTENSIONS.includes(getFileExtension(name ?? ""));
+  return Boolean(getOfficeFileType(name ?? ""));
 }
 
 function getVisibleAreaTarget(rawApp) {
@@ -187,10 +181,10 @@ export function createOfficeController({ OfficeUI, onDocumentCreated, onError } 
         throw new Error(`${failureCode}: SDK did not return a widget instance`);
       }
 
-      const renderedApp = await openedWidget.mount(container).render();
-      if (generation !== openGeneration) {
+      const renderedApp = await openedWidget.render(container);
+      if (generation !== openGeneration || renderedApp === null) {
         await closeOfficeWidget(openedWidget);
-        throw new Error("OPEN_CANCELLED: a newer open request has started");
+        throw new Error("OPEN_CANCELLED: document closed or superseded while opening");
       }
 
       widget = openedWidget;

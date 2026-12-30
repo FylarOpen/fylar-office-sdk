@@ -55,7 +55,7 @@ await controller.close();
 | `no-file` | 未选择文件或未传入 `fileData.file`。 |
 | `missing-file-name` | 缺少带扩展名的 `fileName`。 |
 | `no-container` | viewer 容器尚未挂载或无效。 |
-| `unsupported` | 文件类型不在 `doc`、`docx`、`xls`、`xlsx`、`pptx` 支持范围内。 |
+| `unsupported` | SDK 无法识别文件扩展名。示例通过 [`getOfficeFileType`](../lib/fileType.js) 判断文件类型，支持的格式见 [SDK 概述](../docs/Markdown/zh-CN/product-overview/office-sdk-overview.md)。 |
 | `invalid-create-type` | 新建文件时传入的文档类型不是 `1`、`2`、`3`。 |
 | `create-unsupported` | 当前 SDK 未提供 `createfile` 接口。 |
 | `asset` | `lib/` 静态资源、worker、wasm、语言包或 vendor 资源加载失败。 |

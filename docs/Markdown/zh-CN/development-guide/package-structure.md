@@ -9,30 +9,46 @@
 ```text
 lib/
 ├── UI.js
-├── preload.js
 ├── UI.d.ts
+├── preload.js
 ├── style.css
+├── manifest.json
+├── package.json
+├── manifestLoader.js
 ├── office.core.js
 ├── office.locale.js
 ├── index_browser.js
 ├── compat-globals.js
-├── manifest.json
-├── package.json
 ├── ApiBase.js
 ├── UI.runtime.js
 ├── mountDocxApp.js
 ├── mountXlsxApp.js
 ├── mountPptxApp.js
 ├── DropdownPopoverList.js
+├── fileType.js
+├── licenseDefault.js
+├── service-worker.js
+├── vendor-loader.js
+├── vendor-urls.js
+├── widths.bin
+├── xsd.zip
+├── assets/
+├── canvaskit/
+├── shearwater/
 ├── worker/
 │   ├── index.js
+│   ├── licenseWorker.worker.js
 │   ├── sharedWorkerStorage.worker.js
+│   ├── sqliteSharedWorker.js
 │   └── wasm/
 ├── locale-assets/
 │   ├── locale.js
 │   └── deploy/
-│       └── i18n/
+│       ├── i18n/
+│       └── sample/
 └── vendor/
+    ├── formator/
+    ├── manifest.json
     ├── xregexp-all-min.js
     └── zepto.min.js
 ```
@@ -44,7 +60,7 @@ lib/
 - `preload.js`
   可选预加载入口。导入后会提前请求关键 JavaScript 运行时、worker 入口和文档应用模块，用于降低首次打开文档的部分加载延迟；它不会预取全部 `.wasm` 二进制或所有语言部署文件。
 - `style.css`
-  SDK 页面样式文件，接入页面时需要显式引入。
+  SDK 在首次渲染时自动加载此样式文件，也可在页面头部提前加载。
 - `UI.d.ts`
   TypeScript 类型声明文件，仅在 TS 工程中提供类型提示，不参与浏览器运行。
   其中包含 `OfficeSdkOpenOptions`、`OfficeSdkUiOptions`、`OfficeSdkOpenMode` 等公开类型。
@@ -58,7 +74,7 @@ lib/
 - `worker/`
   Worker 运行时资源目录，文档加载过程中会依赖其中脚本和 `wasm/` 资源。
 - `locale-assets/`
-  多语言资源目录，当前语言资源位于 `locale-assets/deploy/i18n/`。
+  语言资源位于 `locale-assets/deploy/i18n/`，新建文档使用的空白模板位于 `locale-assets/deploy/sample/`。
 - `vendor/`
   运行时依赖的第三方脚本目录。
 
@@ -80,9 +96,9 @@ lib/
 ## 辅助文件
 
 - `manifest.json`
-  发布产物清单，可用于排查资源完整性和入口映射。
+  部署时请保留 `runtimeFiles` 中的文件和 `runtimeDirectories` 中的完整目录，包括 `assets/`、`canvaskit/`、`shearwater/` 等运行时资源。
 - `package.json`
-  静态资源包的元数据文件，记录包名、版本、入口、类型声明和样式入口。它用于交付识别和工具侧读取元信息。
+  记录包名、版本、入口、类型声明和样式入口，供构建工具读取。
 
 ## 部署建议
 

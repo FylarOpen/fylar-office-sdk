@@ -9,30 +9,46 @@ This document describes the static `lib` release package structure for `office-s
 ```text
 lib/
 ├── UI.js
-├── preload.js
 ├── UI.d.ts
+├── preload.js
 ├── style.css
+├── manifest.json
+├── package.json
+├── manifestLoader.js
 ├── office.core.js
 ├── office.locale.js
 ├── index_browser.js
 ├── compat-globals.js
-├── manifest.json
-├── package.json
 ├── ApiBase.js
 ├── UI.runtime.js
 ├── mountDocxApp.js
 ├── mountXlsxApp.js
 ├── mountPptxApp.js
 ├── DropdownPopoverList.js
+├── fileType.js
+├── licenseDefault.js
+├── service-worker.js
+├── vendor-loader.js
+├── vendor-urls.js
+├── widths.bin
+├── xsd.zip
+├── assets/
+├── canvaskit/
+├── shearwater/
 ├── worker/
 │   ├── index.js
+│   ├── licenseWorker.worker.js
 │   ├── sharedWorkerStorage.worker.js
+│   ├── sqliteSharedWorker.js
 │   └── wasm/
 ├── locale-assets/
 │   ├── locale.js
 │   └── deploy/
-│       └── i18n/
+│       ├── i18n/
+│       └── sample/
 └── vendor/
+    ├── formator/
+    ├── manifest.json
     ├── xregexp-all-min.js
     └── zepto.min.js
 ```
@@ -44,7 +60,7 @@ lib/
 - `preload.js`
   Optional preload entry. Importing it requests key JavaScript runtime files, worker entries, and document app modules to reduce part of the first-open loading latency. It does not preload every `.wasm` binary or all deployed locale files.
 - `style.css`
-  SDK page styles. The integrating page must load it explicitly.
+  The SDK loads this stylesheet automatically on the first render. You can also load it earlier in the page head.
 - `UI.d.ts`
   TypeScript declaration file. It provides type hints in TypeScript projects and is not loaded by the browser.
   It includes public types such as `OfficeSdkOpenOptions`, `OfficeSdkUiOptions`, and `OfficeSdkOpenMode`.
@@ -58,7 +74,7 @@ lib/
 - `worker/`
   Worker runtime resource directory. Document loading depends on scripts and `wasm/` resources in this directory.
 - `locale-assets/`
-  Multilingual resource directory. Language resources are under `locale-assets/deploy/i18n/`.
+  Language resources are under `locale-assets/deploy/i18n/`. Blank templates for new documents are under `locale-assets/deploy/sample/`.
 - `vendor/`
   Third-party scripts required by the runtime.
 
@@ -80,9 +96,9 @@ You do not need to import these files manually, but they must remain deployed to
 ## Supporting Files
 
 - `manifest.json`
-  Release manifest. It can be used to inspect asset integrity and entry mappings.
+  Deploy all files in `runtimeFiles` and every directory in `runtimeDirectories`, including `assets/`, `canvaskit/`, and `shearwater/`.
 - `package.json`
-  Metadata for the static asset package, including package name, version, entries, type declarations, and style entry. It is used for delivery identification and tooling.
+  Build tools use this file to read the package name, version, entry points, type declarations, and stylesheet path.
 
 ## Deployment Recommendations
 

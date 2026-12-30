@@ -3,12 +3,12 @@
 本文档基于当前 `office-sdk` 已暴露的公开 API 编写，面向浏览器端说明：
 
 - `OfficeSdk.openfile(...)`、`OfficeSdk.createfile(...)` 的参数、返回值和生命周期
-- `widget.render()` 返回的公开 `app` 组件
+- `widget.render(target)` 返回的公开 `app` 组件
 - `docx`、`xlsx`、`pptx` 的方法、参数、返回值、事件和示例
 
 ## 阅读顺序
 
-1. 先看 [公共 API 约定](./common.md)，了解 `openfile(...)`、`createfile(...)`、`widget.mount(...).render()`、事件模型和颜色参数。
+1. 先看 [公共 API 约定](./common.md)，了解 `openfile(...)`、`createfile(...)`、`widget.render(target)`、事件模型和颜色参数。
 2. 再按文档类型阅读 [DOCX API](./docx.md)、[XLSX API](./xlsx.md)、[PPTX API](./pptx.md)。
 
 ## 组件范围
@@ -29,10 +29,12 @@ const { widget } = await OfficeSdk.openfile({
   file
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 
-app.Document.setZoom(120);
-app.UndoRedo.undo();
+if (app) {
+  app.Document.setZoom(120);
+  app.UndoRedo?.undo();
+}
 ```
 
 事件监听使用组件级 `addEventListener`。按事件归属选择组件，例如选区事件监听 `Selection`，撤销重做事件监听 `UndoRedo`，文档加载和导出事件监听 `Document`：
@@ -42,14 +44,16 @@ function onUndoRedoStateChange() {
   console.log("undo redo state changed");
 }
 
-const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
+if (app?.UndoRedo) {
+  const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 
-if (status !== "ok") {
-  console.warn(status);
+  if (status !== "ok") {
+    console.warn(status);
+  }
+
+  // 解绑时传入同一个 handler
+  const removeStatus = app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 }
-
-// 解绑时传入同一个 handler
-const removeStatus = app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 ```
 
 ## 文档目录

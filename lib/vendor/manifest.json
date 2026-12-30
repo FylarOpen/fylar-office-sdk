@@ -1,0 +1,6 @@
+{
+  "globals": [
+    { "file": "zepto.min.js", "global": "$" },
+    { "file": "xregexp-all-min.js", "global": "XRegExp" }
+  ]
+}

@@ -1,10 +1,10 @@
 # PPTX API
 
-PPTX APIs are called through the `app` returned by `widget.render()`:
+PPTX APIs are called through the `app` returned by `widget.render(target)`:
 
 ```ts
 const { widget } = await OfficeSdk.openfile({ docId: "demo-pptx", fileName: "demo.pptx", file });
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## Components

@@ -1,10 +1,10 @@
 # XLSX API
 
-XLSX APIs are called through the `app` returned by `widget.render()`:
+XLSX APIs are called through the `app` returned by `widget.render(target)`:
 
 ```ts
 const { widget } = await OfficeSdk.openfile({ docId: "demo-xlsx", fileName: "demo.xlsx", file });
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## Components

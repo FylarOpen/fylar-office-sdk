@@ -1,10 +1,10 @@
 # PPTX API
 
-PPTX API 通过 `widget.render()` 返回的 `app` 调用：
+PPTX API 通过 `widget.render(target)` 返回的 `app` 调用：
 
 ```ts
 const { widget } = await OfficeSdk.openfile({ docId: "demo-pptx", fileName: "demo.pptx", file });
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## 组件

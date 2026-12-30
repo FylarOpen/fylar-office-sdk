@@ -1,6 +1,6 @@
 {
   "name": "@fylar/office-sdk",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Commercial browser SDK for viewing and editing DOCX, XLSX, and PPTX documents.",
   "license": "SEE LICENSE IN legal.txt",
   "author": "Fylar",
@@ -41,7 +41,11 @@
     "integrations/",
     "locale-assets/",
     "vendor/",
-    "worker/"
+    "worker/",
+    "widths.bin",
+    "xsd.zip",
+    "canvaskit/",
+    "shearwater/"
   ],
   "exports": {
     ".": {

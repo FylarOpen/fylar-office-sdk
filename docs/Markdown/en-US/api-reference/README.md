@@ -3,12 +3,12 @@
 This reference documents the current public APIs exposed by `office-sdk` for browser integration:
 
 - Parameters, return values, and lifecycle for `OfficeSdk.openfile(...)` and `OfficeSdk.createfile(...)`
-- Public `app` components returned by `widget.render()`
+- Public `app` components returned by `widget.render(target)`
 - Methods, parameters, return values, events, and examples for `docx`, `xlsx`, and `pptx`
 
 ## Reading Order
 
-1. Start with [Common API Conventions](./common.md) to understand `openfile(...)`, `createfile(...)`, `widget.mount(...).render()`, the event model, and color parameters.
+1. Start with [Common API Conventions](./common.md) to understand `openfile(...)`, `createfile(...)`, `widget.render(target)`, the event model, and color parameters.
 2. Then read the document-type pages: [DOCX API](./docx.md), [XLSX API](./xlsx.md), and [PPTX API](./pptx.md).
 
 ## Component Scope
@@ -28,10 +28,12 @@ const { widget } = await OfficeSdk.openfile({
   file
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 
-app.Document.setZoom(120);
-app.UndoRedo.undo();
+if (app) {
+  app.Document.setZoom(120);
+  app.UndoRedo?.undo();
+}
 ```
 
 Events are registered through component-level `addEventListener`. Choose the component by event ownership. For example, selection events belong to `Selection`, undo/redo events belong to `UndoRedo`, and document loading or export events belong to `Document`:
@@ -41,14 +43,16 @@ function onUndoRedoStateChange() {
   console.log("undo redo state changed");
 }
 
-const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
+if (app?.UndoRedo) {
+  const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 
-if (status !== "ok") {
-  console.warn(status);
+  if (status !== "ok") {
+    console.warn(status);
+  }
+
+  // Pass the same handler when removing the listener.
+  const removeStatus = app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 }
-
-// Pass the same handler when removing the listener.
-const removeStatus = app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 ```
 
 ## Contents

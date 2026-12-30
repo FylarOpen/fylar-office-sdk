@@ -1,0 +1,116 @@
+{
+  "profile": "tei",
+  "engine": "SaxonJS 2.7.0",
+  "description": "TEI 双向转换 + transpect MathML 到 LaTeX",
+  "revision": "135efc758f65ddab",
+  "repository": "https://github.com/TEIC/Stylesheets",
+  "commit": "34da0f4c8f7d956fca3449dc7347181d034d0416",
+  "license": "BSD-2-Clause",
+  "licenseUrl": "/licenses/TEI-LICENCE.txt",
+  "authorsUrl": "/licenses/TEI-AUTHORS.txt",
+  "stylesheets": {
+    "OMML2MML": {
+      "file": "upstream/omml2mml.xsl",
+      "bytes": 87670,
+      "sha256": "66e01cf5b1dddda5bb2fcca13b66fb760cad7de9c08596dac288c3f64c0a3c9b",
+      "upstreamPath": "docx/from/omml2mml.xsl"
+    },
+    "MML2OMML": {
+      "file": "upstream/mml2omml.xsl",
+      "bytes": 168675,
+      "sha256": "d27a6ab9f5ca4573b8472d62ae4f9341a33e2146853ccadc6066849f332e6442",
+      "upstreamPath": "docx/to/mml2omml.xsl"
+    },
+    "MML2TEX": {
+      "file": "upstream/transpect-mml2tex/xsl/mml2tex.xsl",
+      "bytes": 71896,
+      "sha256": "11ca36dfe54ba7fe6690dae9eb52fd288bf1891f70fc60849dd472382f91aee0",
+      "upstreamPath": "xsl/mml2tex.xsl"
+    }
+  },
+  "latex": {
+    "repository": "https://github.com/transpect/mml2tex",
+    "commit": "0774daa0329bb14a648c0c2e8d7930712b74ed09",
+    "license": "BSD-2-Clause",
+    "module": "xsl/mml2tex.xsl",
+    "dependency": {
+      "repository": "https://github.com/transpect/xslt-util",
+      "commit": "5d78dff50bf197e7973c5dcf92b921e08c4ae6cc",
+      "license": "BSD-2-Clause"
+    },
+    "files": [
+      {
+        "file": "xslt/upstream/transpect-mml2tex/texmap/texmap-upgreek.xml",
+        "sha256": "dd37c0ccd7c22afdd3772390124fa784983aa5a58c1324666ce6aad0db3d2dcf"
+      },
+      {
+        "file": "xslt/upstream/transpect-mml2tex/texmap/texmap.xml",
+        "sha256": "115cf7342d7a42e55fab7132bef88301d1fdb73bf4e2c44f04d70b72796e8099"
+      },
+      {
+        "file": "xslt/upstream/transpect-mml2tex/xsl/function-names.xsl",
+        "sha256": "a71bfdd2094079d3f5be3098f7b57bb71c1d2071ae0a1da8b2431fff1c514547"
+      },
+      {
+        "file": "xslt/upstream/transpect-mml2tex/xsl/mml2tex.xsl",
+        "sha256": "11ca36dfe54ba7fe6690dae9eb52fd288bf1891f70fc60849dd472382f91aee0"
+      },
+      {
+        "file": "xslt/upstream/transpect-xslt-util/colors/xsl/colors.mappings.xsl",
+        "sha256": "3ae62c5567e4b0bebcb3b5d1bdb97cb1a4421d35aef371327f179d326248e910"
+      },
+      {
+        "file": "xslt/upstream/transpect-xslt-util/colors/xsl/colors.xsl",
+        "sha256": "6db5a47dcf08d8ece56419b1deff4b7ad9822481dc932612d5db8f2066cbcfc4"
+      },
+      {
+        "file": "xslt/upstream/transpect-xslt-util/hex/xsl/hex.xsl",
+        "sha256": "2b6495d1b750c3aa75da0fb14db0759705075046dd3317232ba6a3b70e1aaf18"
+      },
+      {
+        "file": "xslt/upstream/transpect-xslt-util/num/xsl/num-3.0.xsl",
+        "sha256": "a5602240951f107a9fcab3a491f5cca17950ac303fd1c532e7b83dc4665552da"
+      },
+      {
+        "file": "xslt/upstream/transpect-xslt-util/num/xsl/num.xsl",
+        "sha256": "b1653ebde66c673cc00e9bbc95ad76d3708f4a3a404163430a3bd8f386b53c45"
+      },
+      {
+        "file": "scripts/prepare-tex.mjs",
+        "sha256": "17b113832dbfd1c0cd30f84804d7084825b7c5fed9bbf90d923bb04e8fb37968"
+      },
+      {
+        "file": "public/licenses/transpect-mml2tex-LICENSE.txt",
+        "sha256": "8260ef0f09279905bd8146b1abd5b6a52dc6091df3d04a14a4b51b61b1522fc9"
+      },
+      {
+        "file": "public/licenses/transpect-xslt-util-LICENSE.txt",
+        "sha256": "b73fa835ea9bbfdbce555def14be2d04b4f2dff36ff08c71e73d25843d0f698b"
+      }
+    ],
+    "licenseUrl": "/licenses/transpect-mml2tex-LICENSE.txt",
+    "dependencyLicenseUrl": "/licenses/transpect-xslt-util-LICENSE.txt"
+  },
+  "compatibility": {
+    "adapters": {
+      "OMML2MML": {
+        "file": "OMML2MML.xsl",
+        "sha256": "8a1ac4fe674fa97b8d1727d3a5884ced812853205e7b571b216721f0f2b18639"
+      },
+      "MML2OMML": {
+        "file": "MML2OMML.xsl",
+        "sha256": "b97199b3731105913e2deb0611b99c381b4446d51b2c3162825dbcca3952a0b5"
+      },
+      "MML2TEX": {
+        "file": "MML2TEX.xsl",
+        "sha256": "03a4d5ede5590884a1709283ab7308f8af395632afeae2d7ce4c967f97e82d92"
+      }
+    },
+    "fixes": [
+      "standalone math/oMath entry wrappers",
+      "mml mode for MathML import",
+      "OOXML 1/0, true/false, on/off and implicit true normalization",
+      "local transpect imports and embedded complete character maps"
+    ]
+  }
+}

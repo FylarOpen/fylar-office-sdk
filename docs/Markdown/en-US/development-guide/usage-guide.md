@@ -34,8 +34,8 @@ const { docType, widget } = await OfficeSdk.openfile(
   }
 );
 
-const app = await widget.mount("#office-container").render();
-app.Document.setZoom(120);
+const app = await widget.render("#office-container");
+app?.Document.setZoom(120);
 ```
 
 ## openfile Signature
@@ -62,7 +62,7 @@ type OfficeWidgetFileData = {
 | Field | Required | Description |
 | --- | --- | --- |
 | `docId` | No | Document ID used for caching and instance lifecycle identification. If omitted, the SDK generates one from file information. |
-| `fileName` | Yes | File name. The extension is used to identify the document type. `openfile(...)` currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, and `es`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, and `potx`. |
+| `fileName` | Yes | File name. The extension is used to identify the document type. `openfile(...)` currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, `ett`, and `et`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, `potx`, and `dps`. |
 | `file` | Yes | File content or a browser-accessible file URL. Supports `File`/`Blob`, `ArrayBuffer`, `TypedArray`, plus `blob:`, `data:`, `http(s):`, `file:`, absolute paths beginning with `/`, and relative paths beginning with `./` or `../`. A plain string such as `files/a.docx` is not recognized as a URL. Do not pass `null` or `undefined`. |
 
 ## options Parameter
@@ -110,8 +110,7 @@ type OfficeWidgetOpenResult = {
 };
 
 type OfficeWidgetApp = {
-  mount(target: string | HTMLElement): OfficeWidgetApp;
-  render(): Promise<OfficeRenderedApp>;
+  render(target: string | HTMLElement): Promise<OfficeRenderedApp | null>;
   close(): Promise<void>;
   readonly docId: string;
   readonly docType: number;
@@ -127,20 +126,19 @@ type OfficeWidgetApp = {
 | `2` | Excel / XLSX |
 | `3` | PowerPoint / PPTX |
 
-`widget.mount(target)` accepts `HTMLElement` and strings. Strings beginning with `#`, `.`, or `[` are treated as CSS selectors; other strings are treated as DOM element IDs:
+`widget.render(target)` mounts the document and returns its public `app` API once ready. It returns `null` if the document closes while opening.
+
+Pass an `HTMLElement`, an element ID, or a CSS selector starting with `#`, `.`, or `[`. For example, `"office-container"`, `"#office-container"`, and the corresponding DOM element all work.
 
 ```ts
-widget.mount("#office-container");
-widget.mount("office-container");
-widget.mount(document.getElementById("office-container")!);
+const app = await widget.render("#office-container");
+if (app) {
+  app.Document.setZoom(120);
+  app.UndoRedo?.undo();
+}
 ```
 
-`widget.render()` waits until the document is ready and returns the public `app` API object. You can then call:
-
-```ts
-app.Document.setZoom(120);
-app.UndoRedo.undo();
-```
+Existing calls to `widget.mount(target).render()` still work.
 
 `widget.docTypeName` is usually `"WORD"`, `"EXCEL"`, or `"PPT"` after mounting; it may be `null` before mount completes.
 
@@ -173,7 +171,7 @@ async function openFile(file: File) {
   });
 
   currentWidget = widget;
-  return widget.mount("#office-container").render();
+  return widget.render("#office-container");
 }
 
 async function disposeViewer() {
@@ -191,7 +189,7 @@ const { widget } = await OfficeSdk.openfile({
   file: "https://example.com/report.xlsx"
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## Reopening Files
@@ -210,7 +208,7 @@ async function replaceFile(file) {
     file
   });
 
-  const app = await widget.mount("#office-container").render();
+  const app = await widget.render("#office-container");
   currentWidget = widget;
   return app;
 }
@@ -225,13 +223,15 @@ function onUndoRedoStateChange() {
   console.log("undo/redo changed");
 }
 
-const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
+if (app?.UndoRedo) {
+  const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 
-if (status !== "ok") {
-  console.warn(status);
+  if (status !== "ok") {
+    console.warn(status);
+  }
+
+  app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 }
-
-app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 ```
 
 Supported event names and payloads for each document type are listed in the [API Reference](../api-reference/README.md).

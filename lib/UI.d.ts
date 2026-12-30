@@ -22,6 +22,8 @@ export interface OfficeSdkCoreExt {
   coediting?: unknown;
   license?: unknown;
   watermark?: string;
+  /** 由 SDK 自动填充，指向 vendor 根目录，以 / 结尾。 */
+  vendorBaseUrl?: string;
   /** 打开时由 SDK 根据 options.mode 填充，语言缺省时使用 locale。 */
   mode?: OfficeSdkOpenMode;
   session?:{
@@ -39,6 +41,8 @@ export interface OfficeSdkOpenOptions {
   userData?: OfficeSdkUser | null;
   uiOptions?: OfficeSdkUiOptions;
   mode?: OfficeSdkOpenMode;
+  /** 接管 UI 关闭请求；空函数表示忽略关闭。widget.close() 仍直接释放资源。 */
+  onClose?: (reason: string) => void | Promise<void>;
   coreExt?: OfficeSdkCoreExt | null;
 }
 
@@ -75,7 +79,7 @@ export type OfficeEventHandler = (...args: unknown[]) => void;
 
 export interface OfficeComponentApi {
   callFun(methodName: string, ...args: unknown[]): unknown;
-  addEventListener(eventName: string, handler: OfficeEventHandler): OfficeComponentEventStatus;
+  addEventListener(eventName: string, handler: OfficeEventHandler, takeover?: boolean): OfficeComponentEventStatus;
   removeEventListener(eventName: string, handler: OfficeEventHandler): OfficeComponentEventStatus;
 }
 
@@ -190,6 +194,7 @@ export interface OfficeDocumentApi extends OfficeComponentApi {
   getZoom(): number;
   exportDocument(): Promise<void>;
   exportPdf(printOptions?: unknown): Promise<void>;
+  closeFile(reason?: string): Promise<void>;
   isEditing?: () => boolean;
   focusEditor(): void;
   setPageView?: (mode: OfficePageViewMode) => void;
@@ -444,8 +449,12 @@ export interface PptxRenderedApp extends OfficeRenderedApp {
 }
 
 export interface OfficeDocumentApp<TApp extends OfficeRenderedApp = OfficeRenderedApp> {
+  /** @deprecated Use render(target) directly. */
   mount(target: string | HTMLElement): OfficeDocumentApp<TApp>;
+  /** @deprecated Use render(target) directly. */
   render(): Promise<TApp>;
+  /** Mount the document and wait for it to be ready. Returns null if it closes while opening. */
+  render(target: string | HTMLElement): Promise<TApp | null>;
   close(): Promise<void>;
   readonly fileData: OfficeWidgetFileData;
   readonly docId: string;

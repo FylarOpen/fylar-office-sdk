@@ -1,10 +1,10 @@
 # Fylar Office SDK Examples and Documentation
 
-> **Version**: 1.2.0 | **Last updated**: 2026-11-11
+> **Version**: 1.3.0 | **Last updated**: 2026-12-30
 
 English · [简体中文](./README.zh-CN.md)
 
-When upgrading to 1.2.0, rename `userData.nickName` to `userData.commonName`.
+[1.3.0 release notes](./CHANGELOG.md) · [API reference](./docs/Markdown/en-US/api-reference/README.md)
 
 ## Install from npm
 
@@ -25,7 +25,8 @@ export default defineConfig({
 });
 ```
 
-Then use the default package export in application code:
+Give the `#office-container` element a width and height. In the example below,
+`fileBlob` is a `File` or `Blob` containing the document.
 
 ```ts
 import OfficeSdk from "@fylar/office-sdk";
@@ -35,7 +36,7 @@ const { widget } = await OfficeSdk.openfile({
   file: fileBlob
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 The Vite integration serves the Runtime from `/fylar-office-sdk/` during
@@ -69,7 +70,7 @@ OfficeSdk.configure({ runtimeBaseUrl: "/assets/office-sdk/" });
 | --- | --- |
 | `lib/` | Office SDK runtime artifacts. Keep the directory structure unchanged when deploying. |
 | `docs/HTML/` | Static HTML documentation. It opens the Chinese documentation by default; the English documentation is available under `docs/HTML/en-US/`. |
-| `docs/Markdown/` | Bilingual Markdown source files for further editing or importing into an internal knowledge base. |
+| `docs/Markdown/` | Developer guides and API references in English and Simplified Chinese. |
 | `examples/full-evaluation/` | Full evaluation page for locally testing file opening, document creation, API calls, and event subscriptions. |
 | `examples/html/` | Native HTML example that can be served directly from a static server. |
 | `examples/vue/` | Vue 3 + Vite example demonstrating component-based integration. |
@@ -94,7 +95,7 @@ To view or synchronize the source documentation, use `docs/Markdown/zh-CN/` and 
 
 ## Start the HTML Examples
 
-Start a static server from the SDK package root. Do not open the examples directly with `file://`:
+Start a static server from the repository root. Do not open the examples directly with `file://`:
 
 ```bash
 python3 -m http.server 8000
@@ -154,20 +155,18 @@ const { widget } = await OfficeSdk.openfile({
   file: fileBlob
 });
 
-const app = await widget.mount("#office-container").render();
-
-// Wait for the current instance to close before navigating away,
-// unmounting the component, or reopening a file.
-await widget.close();
+const app = await widget.render("#office-container");
 ```
 
-`UI.js` automatically loads `style.css` from the same directory. To start downloading the styles earlier, you can additionally `import "./lib/style.css"` from your entry file.
+Call `await widget.close()` before navigating away, unmounting the component, or reopening a file.
+
+The SDK loads `style.css` from the same directory as `UI.js` when rendering. To load it earlier, add `<link rel="stylesheet" href="./lib/style.css">` to the page head.
 
 To create a blank document, pass `1`, `2`, or `3` to create a DOCX, XLSX, or PPTX file, respectively:
 
 ```ts
-const { widget } = await OfficeSdk.createfile(1, options);
-const app = await widget.mount("#office-container").render();
+const { widget } = await OfficeSdk.createfile(1);
+const app = await widget.render("#office-container");
 ```
 
 You can also reuse the controller in `shared/officeWidget.js` to consistently handle instance disposal before reopening a file, viewport updates after the container is resized, and common error classification. See `shared/README.md` for details.
@@ -195,7 +194,7 @@ const result = await OfficeSdk.openfile(fileData, options);
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `fileData` | `OfficeWidgetFileData` | File information, including the file name and either file content or a file URL. |
-| `options` | `OfficeSdkOpenOptions` | Optional open configuration for the user, interface, and open mode. |
+| `options` | `OfficeSdkOpenOptions` | Optional user settings, interface preferences, open mode, and close callback. |
 
 #### Complete Example
 
@@ -223,26 +222,26 @@ const { widget } = await OfficeSdk.openfile(
   }
 );
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 #### fileData Parameter
 
-The first parameter of `openfile(...)` is a file information object:
+When opening an existing document, supply file contents or a browser-accessible URL in `file`. The following type shows the accepted inputs for this operation. Neither `null` nor `undefined` is valid here. Use `createfile(...)` for a blank document.
 
 ```ts
 type OfficeWidgetFileData = {
   docId?: string;
   fileName: string;
-  file: Blob | ArrayBuffer | ArrayBufferView | string | null | undefined;
+  file: Blob | ArrayBuffer | ArrayBufferView | string;
 };
 ```
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `docId` | `string` | Optional. Document ID used for caching, collaboration, and instance lifecycle identification. If omitted, the SDK generates a local ID from the file information. |
+| `docId` | `string` | Optional. Document ID used for caching and instance lifecycle identification. If omitted, the SDK generates a local ID from the file information. |
 | `fileName` | `string` | Required. Used to identify the document type; explicitly providing it is always recommended. |
-| `file` | <code>Blob \| ArrayBuffer \| ArrayBufferView \| string \| null \| undefined</code> | Required. Supports binary file data, typed arrays, and URLs provided as strings. |
+| `file` | <code>Blob \| ArrayBuffer \| ArrayBufferView \| string</code> | Required. Supports binary file data, typed arrays, and URLs provided as strings. |
 
 #### options Parameter
 
@@ -253,6 +252,7 @@ type OfficeSdkOpenOptions = {
   userData?: OfficeSdkUser | null;
   uiOptions?: OfficeSdkUiOptions;
   mode?: OfficeSdkOpenMode;
+  onClose?: (reason: string) => void | Promise<void>;
 };
 ```
 
@@ -261,6 +261,7 @@ type OfficeSdkOpenOptions = {
 | `userData` | `OfficeSdkUser \| null` | Optional. Information about the current user. If omitted, the SDK supplies a default local user. |
 | `uiOptions` | `OfficeSdkUiOptions` | Optional. Controls the visibility of the top toolbar and bottom status bar. |
 | `mode` | `OfficeSdkOpenMode` | Optional. Controls read-only state and the document language. |
+| `onClose` | `(reason: string) => void \| Promise<void>` | Optional. Takes over UI close requests. Your application decides when to call `widget.close()`. |
 
 #### userData Parameter
 
@@ -353,21 +354,21 @@ type OfficeWidgetOpenResult = {
 
 | Member | Type | Description |
 | --- | --- | --- |
-| `mount(target)` | `(target: string \| HTMLElement) => OfficeWidgetApp` | Specifies the mount target. `target` can be a CSS selector string or an `HTMLElement`. |
-| `render()` | `() => Promise<OfficeSdkRenderedApp>` | Renders the document and returns the document application instance. |
+| `render(target)` | `(target: string \| HTMLElement) => Promise<OfficeSdkRenderedApp \| null>` | Mounts the document and waits until it is ready. Returns `null` if the document closes while opening. |
 | `close()` | `() => Promise<void>` | Closes the current instance and releases runtime resources. |
 | `docId` | `string` | Current document ID. |
 | `docType` | `number` | Current document type. |
-| `docTypeName` | `string` | Current document type name. |
+| `docTypeName` | `string \| null` | Current document type name. |
 
 ### Instance Lifecycle
 
 The recommended instance lifecycle is:
 
 1. Call `openfile(...)` to create a widget that is ready to be mounted.
-2. Call `widget.mount(...)` to specify the container.
-3. Call `widget.render()` to render the document.
-4. Call `widget.close()` before navigating away, unmounting the component, or reopening a file.
+2. Call `await widget.render(target)` and check for a non-null result before using the document API.
+3. Call `await widget.close()` before navigating away, unmounting the component, or reopening a file.
+
+The older `widget.mount(target).render()` pattern still works in 1.3.0 but is deprecated. See the [common API reference](./docs/Markdown/en-US/api-reference/common.md) for close requests and event handling.
 
 ### Reopening a File
 
@@ -384,8 +385,8 @@ async function replaceFile(file) {
     file
   });
 
-  await widget.mount("#office-container").render();
-  currentWidget = widget;
+  const app = await widget.render("#office-container");
+  currentWidget = app ? widget : null;
 }
 ```
 
@@ -399,4 +400,4 @@ async function replaceFile(file) {
 - Configure the server to return `.wasm` files correctly. The recommended MIME type is `application/wasm`.
 - `lib/manifest.json` lists Runtime files and directories, entry points, workers, WASM files, and internal chunks for deployment allowlist validation.
 - `lib/package.json` records the static asset package name, version, entry points, type declarations, and stylesheet entry for delivery identification and tooling.
-- When deploying to a CDN, preserve all relative paths within `lib/`.
+- Serve runtime files from the same origin as the page. For cross-origin deployments, review the SharedWorker requirements in the [CSP guide](./docs/Markdown/en-US/development-guide/csp.md).

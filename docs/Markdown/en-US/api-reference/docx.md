@@ -1,10 +1,10 @@
 # DOCX API
 
-DOCX APIs are called through the `app` returned by `widget.render()`:
+DOCX APIs are called through the `app` returned by `widget.render(target)`:
 
 ```ts
 const { widget } = await OfficeSdk.openfile({ docId: "demo-docx", fileName: "demo.docx", file });
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## Components

@@ -1,10 +1,10 @@
 # Fylar Office SDK 示例与文档
 
-> **版本**: 1.2.0 | **最后更新**: 2026-11-11
+> **版本**: 1.3.0 | **最后更新**: 2026-12-30
 
 [English](./README.md) · 简体中文
 
-升级到 1.2.0 时，请将 `userData.nickName` 改为 `userData.commonName`。
+[1.3.0 更新日志](./CHANGELOG.zh-CN.md) · [API 参考](./docs/Markdown/zh-CN/api-reference/README.md)
 
 ## 通过 npm 安装
 
@@ -24,7 +24,7 @@ export default defineConfig({
 });
 ```
 
-然后在应用代码中使用包的默认导出：
+在页面中准备一个有明确宽高的 `#office-container` 容器。以下示例中的 `fileBlob` 是已有文档的 `File` 或 `Blob` 对象。
 
 ```ts
 import OfficeSdk from "@fylar/office-sdk";
@@ -34,7 +34,7 @@ const { widget } = await OfficeSdk.openfile({
   file: fileBlob
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 Vite 集成会在开发环境通过 `/fylar-office-sdk/` 提供 Runtime，并在生产构建时
@@ -67,8 +67,8 @@ OfficeSdk.configure({ runtimeBaseUrl: "/assets/office-sdk/" });
 | --- | --- |
 | `lib/` | Office SDK 运行时产物，部署时需要保持目录结构不变。 |
 | `docs/HTML/` | 静态 HTML 文档，默认打开中文文档；英文文档保留在 `docs/HTML/en-US/`。 |
-| `docs/Markdown/` | 双语原始 Markdown 文档，便于二次整理或导入内部知识库。 |
-| `examples/full-evaluation/` | 完整验证页面，可用于客户本地测试打开、新建、API 调用和事件订阅。 |
+| `docs/Markdown/` | 中英文 Markdown 格式的开发指南和 API 参考。 |
+| `examples/full-evaluation/` | 交互式示例，可在本地试用打开、新建、API 调用和事件订阅。 |
 | `examples/html/` | 原生 HTML 示例，可直接通过静态服务器访问。 |
 | `examples/vue/` | Vue 3 + Vite 示例，演示组件化接入方式。 |
 | `examples/react/` | React 18 + Vite 示例，演示组件化接入方式。 |
@@ -92,7 +92,7 @@ http://127.0.0.1:8000/docs/HTML/en-US/
 
 ## 启动 HTML 示例
 
-需要在 SDK 包根目录 启动静态服务器，不能直接用 `file://` 打开：
+需要在仓库根目录启动静态服务器，不能直接用 `file://` 打开：
 
 ```bash
 python3 -m http.server 8000
@@ -152,19 +152,18 @@ const { widget } = await OfficeSdk.openfile({
   file: fileBlob
 });
 
-const app = await widget.mount("#office-container").render();
-
-// 页面切换、组件销毁或重新打开文件前建议等待实例关闭完成。
-await widget.close();
+const app = await widget.render("#office-container");
 ```
 
-`UI.js` 会自动加载同目录的 `style.css`。如果希望样式更早下载，可以在入口文件里额外 `import "./lib/style.css"`。
+页面切换、组件销毁或重新打开文件前，请调用 `await widget.close()` 释放资源。
+
+SDK 在渲染时自动加载与 `UI.js` 同目录的 `style.css`。也可以在页面头部通过 `<link rel="stylesheet" href="./lib/style.css">` 提前加载样式。
 
 新建空白文档时，传入 `1`、`2`、`3` 分别创建 DOCX、XLSX、PPTX：
 
 ```ts
-const { widget } = await OfficeSdk.createfile(1, options);
-const app = await widget.mount("#office-container").render();
+const { widget } = await OfficeSdk.createfile(1);
+const app = await widget.render("#office-container");
 ```
 
 也可以复用 `shared/officeWidget.js` 中的 controller，统一处理重新打开文件前的实例关闭、容器 resize 后的可视区域刷新，以及常见错误提示分类。更多说明见 `shared/README.md`。
@@ -192,7 +191,7 @@ const result = await OfficeSdk.openfile(fileData, options);
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
 | `fileData` | `OfficeWidgetFileData` | 文件信息对象，包含文件名、文件内容或文件 URL。 |
-| `options` | `OfficeSdkOpenOptions` | 可选打开配置，包含用户、界面和打开模式。 |
+| `options` | `OfficeSdkOpenOptions` | 可选配置，包含用户信息、界面、打开模式和关闭回调。 |
 
 #### 完整示例
 
@@ -220,26 +219,26 @@ const { widget } = await OfficeSdk.openfile(
   }
 );
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 #### fileData 参数
 
-`openfile(...)` 的第一个参数为文件信息对象：
+打开已有文档时，`file` 必须是文件内容或浏览器可访问的 URL，不能传 `null` 或 `undefined`。以下类型展示打开已有文档时的取值范围。新建空白文档请使用 `createfile(...)`。
 
 ```ts
 type OfficeWidgetFileData = {
   docId?: string;
   fileName: string;
-  file: Blob | ArrayBuffer | ArrayBufferView | string | null | undefined;
+  file: Blob | ArrayBuffer | ArrayBufferView | string;
 };
 ```
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `docId` | `string` | 可选。文档 ID，用于缓存、协同和实例生命周期标识；不传时 SDK 会根据文件信息自动生成本地 ID。 |
+| `docId` | `string` | 可选。文档 ID，用于缓存和实例生命周期标识；不传时 SDK 会根据文件信息自动生成本地 ID。 |
 | `fileName` | `string` | 必填。用于识别文档类型，建议始终显式传入。 |
-| `file` | <code>Blob \| ArrayBuffer \| ArrayBufferView \| string \| null \| undefined</code> | 必填。支持二进制文件数据、TypedArray 和字符串形式的 URL。 |
+| `file` | <code>Blob \| ArrayBuffer \| ArrayBufferView \| string</code> | 必填。支持二进制文件数据、TypedArray 和字符串形式的 URL。 |
 
 #### options 参数
 
@@ -250,6 +249,7 @@ type OfficeSdkOpenOptions = {
   userData?: OfficeSdkUser | null;
   uiOptions?: OfficeSdkUiOptions;
   mode?: OfficeSdkOpenMode;
+  onClose?: (reason: string) => void | Promise<void>;
 };
 ```
 
@@ -258,6 +258,7 @@ type OfficeSdkOpenOptions = {
 | `userData` | `OfficeSdkUser \| null` | 可选。当前用户信息；不传时 SDK 会自动补充一个默认本地用户。 |
 | `uiOptions` | `OfficeSdkUiOptions` | 可选。控制顶部工具栏和底部状态栏显示。 |
 | `mode` | `OfficeSdkOpenMode` | 可选。控制只读状态和打开语言。 |
+| `onClose` | `(reason: string) => void \| Promise<void>` | 可选。接管界面发起的关闭请求。传入后由应用决定何时调用 `widget.close()`。 |
 
 #### userData 参数
 
@@ -350,21 +351,21 @@ type OfficeWidgetOpenResult = {
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
-| `mount(target)` | `(target: string \| HTMLElement) => OfficeWidgetApp` | 指定挂载节点，`target` 支持 CSS 选择器字符串或 `HTMLElement`。 |
-| `render()` | `() => Promise<OfficeSdkRenderedApp>` | 执行渲染，返回文档应用实例。 |
+| `render(target)` | `(target: string \| HTMLElement) => Promise<OfficeSdkRenderedApp \| null>` | 将文档挂载到指定容器，等待文档就绪。打开过程中关闭文档时返回 `null`。 |
 | `close()` | `() => Promise<void>` | 关闭当前实例并释放运行时资源。 |
 | `docId` | `string` | 当前文档 ID。 |
 | `docType` | `number` | 当前文档类型。 |
-| `docTypeName` | `string` | 当前文档类型名。 |
+| `docTypeName` | `string \| null` | 当前文档类型名。 |
 
 ### 实例生命周期
 
 推荐的实例生命周期如下：
 
 1. 调用 `openfile(...)` 创建待挂载实例
-2. 调用 `widget.mount(...)` 指定容器
-3. 调用 `widget.render()` 执行渲染
-4. 在页面切换、组件销毁或重新打开文件前调用 `widget.close()`
+2. 调用 `await widget.render(target)`，确认返回值非空后再使用文档 API
+3. 在页面切换、组件销毁或重新打开文件前调用 `await widget.close()`
+
+旧写法 `widget.mount(target).render()` 在 1.3.0 仍可用，但已弃用。关闭请求和事件接管的示例见 [公共 API 文档](./docs/Markdown/zh-CN/api-reference/common.md)。
 
 ### 重新打开文件
 
@@ -381,8 +382,8 @@ async function replaceFile(file) {
     file
   });
 
-  await widget.mount("#office-container").render();
-  currentWidget = widget;
+  const app = await widget.render("#office-container");
+  currentWidget = app ? widget : null;
 }
 ```
 
@@ -396,4 +397,4 @@ async function replaceFile(file) {
 - 服务器需要能正确返回 `.wasm` 文件；推荐 MIME 为 `application/wasm`。
 - `lib/manifest.json` 记录了 Runtime 文件和目录、入口、worker、wasm 和内部 chunk，可用于部署侧白名单校验。
 - `lib/package.json` 记录了静态资源包的名称、版本、入口、类型声明和样式入口，便于交付识别和工具侧读取元信息。
-- 如果部署到 CDN，请保持 `lib` 内部文件的相对路径关系不变。
+- 建议将运行时资源与页面同源部署。跨域部署时请先确认 SharedWorker 的同源要求，详见 [CSP 部署指南](./docs/Markdown/zh-CN/development-guide/csp.md)。

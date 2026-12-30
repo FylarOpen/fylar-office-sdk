@@ -19,7 +19,7 @@ This documentation is intended for:
 
 - Developers responsible for frontend page integration
 - Project teams that need Office document capabilities in web applications
-- Engineers responsible for customer delivery and static asset deployment
+- Engineers who deploy SDK static assets
 
 ## Core Capabilities
 
@@ -40,15 +40,15 @@ Office SDK currently provides these core capabilities:
 The main document-opening flow currently supports:
 
 - Word: `.doc`, `.docx`, `.docm`, `.dotm`, `.dotx`, `.docxf`, `.oform`, `.wps`
-- Excel: `.xls`, `.xlsx`, `.xltm`, `.xltx`, `.xlsm`, `.es`
-- PowerPoint: `.ppt`, `.pptx`, `.pptm`, `.ppsm`, `.ppsx`, `.potm`, `.potx`
+- Excel: `.xls`, `.xlsx`, `.xltm`, `.xltx`, `.xlsm`, `.ett`, `.et`
+- PowerPoint: `.ppt`, `.pptx`, `.pptm`, `.ppsm`, `.ppsx`, `.potm`, `.potx`, `.dps`
 
 ## Integration Model
 
 Office SDK is integrated as an embedded static asset package. A typical flow is:
 
 1. Obtain and deploy the `office-sdk/lib/` static asset directory
-2. Load `UI.js` from the static path; the SDK automatically loads `style.css`
+2. Load `UI.js` from the static path. The SDK loads `style.css` on the first render
 3. Optionally import `preload.js` to request key runtime assets ahead of time
 4. Call `openfile(...)` to open a file, or `createfile(...)` to create one
 5. Mount the returned `widget` to the target container and render it

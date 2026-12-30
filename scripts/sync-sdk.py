@@ -3,11 +3,13 @@
 
 import argparse
 import fnmatch
+from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
 import tempfile
+from xml.dom import minidom
 import zipfile
 
 
@@ -36,6 +38,33 @@ def remove_generated(path):
         path.unlink()
     elif path.is_dir():
         shutil.rmtree(path)
+
+
+def clean_template_metadata(path):
+    # Keep the original namespace prefixes used by Office compatibility markup.
+    fields = {
+        "docProps/core.xml": ("creator", "lastModifiedBy"),
+        "xl/workbook.xml": ("absPath",),
+    }
+    output = BytesIO()
+    with zipfile.ZipFile(path) as source, zipfile.ZipFile(output, "w") as target:
+        for entry in source.infolist():
+            data = source.read(entry)
+            if entry.filename in fields:
+                with minidom.parseString(data) as xml:
+                    for field in fields[entry.filename]:
+                        for node in xml.getElementsByTagNameNS("*", field):
+                            parent = node.parentNode
+                            parent.removeChild(node)
+                            # Remove empty Excel compatibility wrappers around absPath.
+                            while parent.localName in {"Choice", "AlternateContent"}:
+                                if parent.getElementsByTagName("*"):
+                                    break
+                                node, parent = parent, parent.parentNode
+                                parent.removeChild(node)
+                    data = xml.toxml(encoding="UTF-8", standalone=True)
+            target.writestr(entry, data)
+    path.write_bytes(output.getvalue())
 
 
 def sync_sdk(archive_path):
@@ -75,6 +104,12 @@ def sync_sdk(archive_path):
         for value in paths:
             if not (incoming / relative_path(value)).exists():
                 raise ValueError(f"Missing Runtime resource: {value}")
+
+        (incoming / "vendor/formator/readme.md").unlink(missing_ok=True)
+        (source / "examples/full-evaluation/README.md").unlink(missing_ok=True)
+        for sample in (incoming / "locale-assets/deploy/sample").rglob("blank.*"):
+            if sample.suffix in {".docx", ".xlsx", ".pptx"}:
+                clean_template_metadata(sample)
 
         runtime_files = sorted(
             f"./{path.name}"

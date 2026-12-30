@@ -21,7 +21,8 @@ export default defineConfig({
 });
 ```
 
-Then use the package default export in application code:
+Give the `#office-container` element a width and height. In this example,
+`fileBlob` is a `File` or `Blob` containing an existing document.
 
 ```ts
 import OfficeSdk from "@fylar/office-sdk";
@@ -31,17 +32,19 @@ const { widget } = await OfficeSdk.openfile({
   file: fileBlob
 });
 
-const app = await widget.mount("#office-container").render();
-
-// Close the current document before navigating away or opening another file.
-await widget.close();
+const app = await widget.render("#office-container");
+if (app) {
+  app.Document.setZoom(100);
+}
 ```
+
+Call `await widget.close()` before navigating away or opening another file.
 
 To create a blank DOCX, XLSX, or PPTX document, pass `1`, `2`, or `3`:
 
 ```ts
-const { widget } = await OfficeSdk.createfile(1, options);
-const app = await widget.mount("#office-container").render();
+const { widget } = await OfficeSdk.createfile(1);
+const app = await widget.render("#office-container");
 ```
 
 For a reusable widget controller, use `await OfficeSdk.createWidget(options)`.
@@ -49,7 +52,20 @@ It provides `openFile(fileData, options)`, `createFile(docType, fileName)`, and
 `addCreateFileCallback(callback)`. Access the local document list with
 `await OfficeSdk.getFileList()`.
 
-When upgrading to 1.2.0, rename `userData.nickName` to `userData.commonName`.
+## Upgrading to 1.3.0
+
+Use `await widget.render(target)` in place of the deprecated
+`widget.mount(target).render()`. If the document closes while opening,
+`render(target)` returns `null`.
+
+Pass `onClose(reason)` in the open options to handle close requests from the
+UI. Your application then decides when to call `await widget.close()`, which
+releases resources directly without invoking `onClose`.
+
+See the [release notes](https://github.com/FylarOpen/fylar-office-sdk/blob/main/CHANGELOG.md)
+for the complete list of changes.
+
+## Runtime assets
 
 Optional runtime preloading is available from the deployed Runtime directory:
 
@@ -58,8 +74,8 @@ const preloadUrl = new URL("/fylar-office-sdk/preload.js", window.location.origi
 void import(/* @vite-ignore */ preloadUrl);
 ```
 
-`UI.js` loads `style.css` automatically. The stylesheet can also be loaded
-explicitly from `/fylar-office-sdk/style.css` when early loading is preferred.
+The SDK loads `style.css` automatically when rendering. You can also load it
+early from `/fylar-office-sdk/style.css`.
 
 The Vite integration serves the Runtime from `/fylar-office-sdk/` during development
 and copies it unchanged to `dist/fylar-office-sdk/` during production builds. The

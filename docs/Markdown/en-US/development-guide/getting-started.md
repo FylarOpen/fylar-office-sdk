@@ -47,7 +47,7 @@ Give the mount container an explicit width and height. Otherwise the document ar
 
 ## Step 3: Preload When Needed
 
-When `UI.js` is loaded, the SDK automatically inserts `/office-sdk/style.css`. In most integrations, you do not need to add the stylesheet manually.
+The SDK loads `/office-sdk/style.css` automatically on the first render. Most integrations need no extra stylesheet tag.
 
 If you want the stylesheet to start downloading earlier and reduce the first render wait, you can still declare it in the page head:
 
@@ -130,7 +130,7 @@ async function openOfficeFile(file) {
     }
   );
 
-  const app = await widget.mount("#office-container").render();
+  const app = await widget.render("#office-container");
   return { widget, app };
 }
 ```
@@ -209,7 +209,7 @@ const { widget } = await OfficeSdk.openfile(
 
 ### 1. Why does it say the mount node cannot be found?
 
-`widget.mount(...)` accepts an `HTMLElement` or a string. Strings beginning with `#`, `.`, or `[` are treated as CSS selectors; other strings are treated as DOM element IDs. Check that:
+`widget.render(target)` accepts an `HTMLElement` or a string. Strings beginning with `#`, `.`, or `[` are treated as CSS selectors; other strings are treated as DOM element IDs. Check that:
 
 - The selector exists in the current page
 - The page DOM has finished rendering when you call it

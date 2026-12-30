@@ -1,9 +1,6 @@
 # Full Evaluation
 
-这是用于完整验证 Office SDK API / 事件的浏览器页面。
-
-> 本目录下的 `index.html` 和 `assets/` 由 `packages/office-sdk/dev-app` 构建生成，不纳入 git 管理。
-> 修改页面、样式或交互时，请改内部 dev-app，然后运行 `npm run package:external` 重新生成客户包。
+在浏览器中打开或新建文档，试用 Office SDK 的 API 并查看事件和返回结果。
 
 ## 功能
 
@@ -13,7 +10,7 @@
 - 支持语言、只读、顶部工具栏、底部状态栏等打开选项
 - 右侧 API 面板可从 `docs/Markdown/<locale>/api-reference/*.md` 动态读取 API 方法
 - 事件订阅下拉同样从 Markdown 的事件表动态读取
-- 点击“刷新文档”后会重新读取 Markdown，适合 SDK API 持续新增时验证
+- 点击“刷新文档”可重新加载 API 和事件列表
 - API 调用结果、错误、事件 payload 统一记录在底部日志中
 
 ## 使用
@@ -45,4 +42,4 @@ docs/Markdown/en-US/api-reference/xlsx.md
 docs/Markdown/en-US/api-reference/pptx.md
 ```
 
-新增 API 或事件后，只要更新对应 Markdown 表格，再点击右侧“刷新文档”，下拉列表就会重新生成。
+单独部署示例时，请保留上述文档的相对路径，以便页面加载 API 和事件列表。

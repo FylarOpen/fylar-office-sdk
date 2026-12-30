@@ -26,7 +26,7 @@ Opening a document requires:
 - IndexedDB
 - `Promise`, `Blob`, and `ArrayBuffer`
 
-SharedWorker and IndexedDB are required by the current open flow. If either is unavailable, `render()` may fail. Also verify that browser privacy settings, private browsing, enterprise policy, or the host WebView does not disable these capabilities.
+SharedWorker and IndexedDB are required by the current open flow. If either is unavailable, `render(target)` may fail. Also verify that browser privacy settings, private browsing, enterprise policy, or the host WebView does not disable these capabilities.
 
 The SDK creates its worker directly with `new SharedWorker(workerUrl)`, so deploy the complete `lib/` directory on the same origin as the host page. CORS alone does not guarantee that a cross-origin SharedWorker can be created. See the [CSP Deployment Guide](../development-guide/csp.md).
 
@@ -50,7 +50,7 @@ const { docType, widget } = await OfficeSdk.openfile({
   file
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 With user data, UI options, and open mode:
@@ -81,7 +81,7 @@ const { widget } = await OfficeSdk.openfile(
   }
 );
 
-const app = await widget.mount(document.getElementById("office-container")!).render();
+const app = await widget.render(document.getElementById("office-container")!);
 ```
 
 ## createfile
@@ -117,7 +117,7 @@ const { widget } = await OfficeSdk.createfile(1, {
   mode: { lang: "en-US" }
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 Each call gets an independent `docId`. The options, return value, and widget lifecycle are the same as `openfile(...)`.
@@ -135,7 +135,7 @@ type OfficeWidgetFileData = {
 | Field | Required | Description |
 | --- | --- | --- |
 | `docId` | No | Document ID used for caching and instance lifecycle identification. If omitted, the SDK generates one from file information. |
-| `fileName` | Yes | File name. The extension identifies the document type. `openfile(...)` currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, and `es`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, and `potx`. |
+| `fileName` | Yes | File name. The extension identifies the document type. `openfile(...)` currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, `ett`, and `et`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, `potx`, and `dps`. |
 | `file` | Yes | File content or a browser-accessible file URL. Supports `File`/`Blob`, `ArrayBuffer`, `TypedArray`, plus `blob:`, `data:`, `http(s):`, `file:`, absolute paths beginning with `/`, and relative paths beginning with `./` or `../`. A plain string such as `files/a.docx` is not recognized as a URL. Do not pass `null` or `undefined`. |
 
 URL example:
@@ -147,7 +147,7 @@ const { widget } = await OfficeSdk.openfile({
   file: "https://example.com/files/report.xlsx"
 });
 
-await widget.mount("#office-container").render();
+await widget.render("#office-container");
 ```
 
 ## options
@@ -157,6 +157,7 @@ type OfficeSdkOpenOptions = {
   userData?: OfficeSdkUser | null;
   uiOptions?: OfficeSdkUiOptions;
   mode?: OfficeSdkOpenMode;
+  onClose?: (reason: string) => void | Promise<void>;
 };
 
 type OfficeSdkUser = {
@@ -185,6 +186,7 @@ type OfficeSdkOpenMode = {
 | `uiOptions.showBottomBar` | Whether to show the bottom status bar. If omitted, the SDK default layout is used. |
 | `mode.readOnly` | Whether to open in read-only mode. When `true`, the SDK sets read-only state after the document loads. |
 | `mode.lang` | Language, such as `zh-CN` or `en-US`. If omitted, the SDK falls back to `window.lang`, `<html lang>`, and then browser language. |
+| `onClose` | Takes over close requests from the UI. Omit it to keep the default behavior, or pass an empty function to ignore close requests. |
 
 ## Return Value
 
@@ -195,8 +197,7 @@ type OfficeWidgetOpenResult = {
 };
 
 type OfficeWidgetApp = {
-  mount(target: string | HTMLElement): OfficeWidgetApp;
-  render(): Promise<OfficeRenderedApp>;
+  render(target: string | HTMLElement): Promise<OfficeRenderedApp | null>;
   close(): Promise<void>;
   readonly docId: string;
   readonly docType: number;
@@ -212,23 +213,27 @@ type OfficeWidgetApp = {
 | `2` | Excel / XLSX |
 | `3` | PowerPoint / PPTX |
 
-`widget.mount(target)` supports:
+`widget.render(target)` mounts the document and returns its public `app` API once ready. It returns `null` if the document closes while opening.
+
+Pass an `HTMLElement`, an element ID, or a CSS selector starting with `#`, `.`, or `[`. For example, `"office-container"`, `"#office-container"`, and the corresponding DOM element all work.
 
 ```ts
-widget.mount("#office-container");
-widget.mount("office-container");
-widget.mount(document.getElementById("office-container")!);
+const app = await widget.render("#office-container");
+if (app) {
+  app.Document.setZoom(120);
+  app.UndoRedo?.undo();
+}
 ```
 
-Strings beginning with `#`, `.`, or `[` are treated as CSS selectors. Other strings are treated as DOM element IDs. Do not pass selectors that begin with a tag name or a compound prefix, such as `"main .office-container"`.
+Repeated calls to `render` reuse the first mount. To change containers, call `await widget.close()` before `widget.render(newTarget)`.
 
-`widget.render()` waits until the document is ready and returns the public `app` API object for the current document. Later APIs are called as `app.Component.method(...)`.
+Existing calls to `widget.mount(target).render()` still work.
 
 `widget.docTypeName` is usually `"WORD"`, `"EXCEL"`, or `"PPT"` after mounting; it may be `null` before mount completes.
 
 ### widget Lifecycle
 
-`widget.close()` closes the current document instance and releases runtime resources.
+`widget.close()` directly closes the current document instance and releases runtime resources. It does not invoke the `onClose` or `CLOSE_FILE` delegate.
 
 | Method | Signature | Description |
 | --- | --- | --- |
@@ -256,7 +261,7 @@ async function openFile(file: File) {
     file
   });
 
-  const app = await widget.mount("#office-container").render();
+  const app = await widget.render("#office-container");
   currentWidget = widget;
   return app;
 }
@@ -264,7 +269,7 @@ async function openFile(file: File) {
 
 ## Error Handling and Troubleshooting
 
-`openfile(...)` and `widget.render()` are asynchronous; `widget.mount(...)` is a synchronous chainable call. Wrap the open and render flow in `try...catch` and record the original error in logs.
+`openfile(...)` and `widget.render(target)` are asynchronous. Wrap the open and render flow in `try...catch` and record the original error in logs.
 
 ```ts
 try {
@@ -273,7 +278,7 @@ try {
     file
   });
 
-  await widget.mount("#office-container").render();
+  await widget.render("#office-container");
 } catch (error) {
   console.error("[office-sdk] open failed", error);
 }
@@ -287,8 +292,8 @@ Common error categories:
 | --- | --- | --- |
 | `no-file` | File content was not passed, or the user has not selected a file. | Ensure `fileData.file` is a valid `File`, `Blob`, `ArrayBuffer`, `TypedArray`, or URL string. |
 | `missing-file-name` | `fileName` is missing. | Pass a `fileName` with an extension. The SDK identifies document type by extension. |
-| `no-container` | The mount container does not exist or has not rendered yet. | Ensure the selector or `HTMLElement` passed to `mount(...)` is valid and call it after DOM mount. |
-| `unsupported` | The file extension is not supported. | The main document-opening flow currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, and `es`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, and `potx`. |
+| `no-container` | The mount container does not exist or has not rendered yet. | Ensure the selector or `HTMLElement` passed to `render(target)` is valid and call it after DOM mount. |
+| `unsupported` | The file extension is not supported. | The main document-opening flow currently supports Word formats `doc`, `docx`, `docm`, `dotm`, `dotx`, `docxf`, `oform`, and `wps`; Excel formats `xls`, `xlsx`, `xltm`, `xltx`, `xlsm`, `ett`, and `et`; and PowerPoint formats `ppt`, `pptx`, `pptm`, `ppsm`, `ppsx`, `potm`, `potx`, and `dps`. |
 | `asset` | `worker`, `wasm`, language package, or runtime chunk failed to load. | Confirm the complete `lib/` directory is deployed, `worker/`, `worker/wasm/`, `locale-assets/`, and `vendor/` are accessible, and `.wasm` MIME is correct. |
 | `open-failed` | The SDK did not return a mountable `widget`. | Record the original error and `fileData`; check whether the file is corrupt or runtime assets are incomplete. |
 | `cancelled` | A newer open request took over the current viewer. | Usually no failure UI is needed; ignore it when reopening files. |
@@ -296,7 +301,7 @@ Common error categories:
 
 ## app Components
 
-The `app` returned by `render()` is the public API object for the current document type. Common components:
+The `app` returned by `render(target)` is the public API object for the current document type. Common components:
 
 | Document Type | Components |
 | --- | --- |
@@ -326,7 +331,7 @@ type EventStatus =
   | "duplicated event callback"
   | "no such callback";
 
-component.addEventListener(eventName, handler): EventStatus;
+component.addEventListener(eventName, handler, takeover?: boolean): EventStatus;
 component.removeEventListener(eventName, handler): EventStatus;
 ```
 
@@ -356,7 +361,7 @@ Use the "Component Events" tables in each product page to determine which compon
 | Find panel requests | `app.Finder` | `DOCX_OPEN_FIND_UI`, `XLSX_OPEN_FIND_UI` |
 | Undo/redo state changes | `app.UndoRedo` | `UNDO_REDO_STATE_CHANGE` |
 
-Passing an event name that does not belong to the current component returns `"no such event"`. Component events do not accept an `options` parameter. If you only need to handle an event once, remove the listener inside the callback:
+Passing an event name that does not belong to the current component returns `"no such event"`. The third parameter, `takeover`, defaults to `false` and appends the listener. Passing `true` replaces all existing handlers for that event, including the default behavior. This parameter is a boolean, not a DOM event `options` object. If you only need to handle an event once, remove the listener inside the callback:
 
 ```ts
 function onExportReady() {
@@ -366,6 +371,35 @@ function onExportReady() {
 
 app.Document.addEventListener("DOCUMENT_EXPORT_READY", onExportReady);
 ```
+
+### Document Close Delegate
+
+Pass `onClose` in the open options to register a close delegate before `render(target)`. This also handles close requests after the initial document fails to open:
+
+```ts
+const { widget } = await OfficeSdk.openfile(fileData, {
+  onClose: async (reason) => {
+    // Show a host dialog or arrange a retry here.
+    console.log("close requested:", reason);
+  }
+});
+
+await widget.render("#office-container");
+```
+
+Omit `onClose` to retain the default behavior. Set `onClose: () => {}` to ignore close requests. The callback replaces the default close behavior; the SDK does not automatically continue closing after it completes.
+
+After a successful render, you can also take over the `Document` event `CLOSE_FILE`, using the same mechanism as `OPEN_FILE`:
+
+```ts
+app.Document.addEventListener("CLOSE_FILE", async (reason) => {
+  console.log("close requested:", reason);
+}, true);
+
+await app.Document.closeFile("close");
+```
+
+`Document.closeFile(reason?: string): Promise<void>` invokes the close delegate. The reason defaults to `"close"`. UI reasons include `"file-open-failed"`, `"file-password-cancelled"`, and `"unsupported-file-type"`. Omitting the listener's third argument, `true`, only appends a handler and does not prevent default closing. Call `await widget.close()` when you need to release the instance directly.
 
 ## Color Parameters
 

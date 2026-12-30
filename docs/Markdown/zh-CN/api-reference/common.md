@@ -26,7 +26,7 @@
 - IndexedDB
 - `Promise`、`Blob`、`ArrayBuffer`
 
-SharedWorker 和 IndexedDB 是当前打开流程的必需能力，缺少任意一项都可能导致 `render()` 失败。还应确认浏览器隐私策略、无痕模式、企业安全策略或 WebView 容器没有禁用这些能力。
+SharedWorker 和 IndexedDB 是当前打开流程的必需能力，缺少任意一项都可能导致 `render(target)` 失败。还应确认浏览器隐私策略、无痕模式、企业安全策略或 WebView 容器没有禁用这些能力。
 
 SDK worker 默认通过 `new SharedWorker(workerUrl)` 直接创建，因此建议将完整 `lib/` 与宿主页面同源部署。仅配置 CORS 不能保证跨域 SharedWorker 可用，详见 [CSP 部署指南](../development-guide/csp.md)。
 
@@ -50,7 +50,7 @@ const { docType, widget } = await OfficeSdk.openfile({
   file
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 带用户、UI 和打开模式：
@@ -81,7 +81,7 @@ const { widget } = await OfficeSdk.openfile(
   }
 );
 
-const app = await widget.mount(document.getElementById("office-container")!).render();
+const app = await widget.render(document.getElementById("office-container")!);
 ```
 
 ## createfile
@@ -117,7 +117,7 @@ const { widget } = await OfficeSdk.createfile(1, {
   mode: { lang: "zh-CN" }
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 每次调用都会生成独立的 `docId`。`options`、返回值和 widget 生命周期与 `openfile(...)` 相同。
@@ -135,7 +135,7 @@ type OfficeWidgetFileData = {
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `docId` | 否 | 文档 ID，用于缓存和实例生命周期标识。不传时 SDK 会根据文件信息生成。 |
-| `fileName` | 是 | 文件名，用扩展名识别文档类型。当前 `openfile(...)` 支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`es`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`。 |
+| `fileName` | 是 | 文件名，用扩展名识别文档类型。当前 `openfile(...)` 支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`ett`、`et`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`、`dps`。 |
 | `file` | 是 | 文件内容或浏览器可访问的文件地址。支持 `File`/`Blob`、`ArrayBuffer`、`TypedArray`，以及 `blob:`、`data:`、`http(s):`、`file:`、以 `/` 开头的绝对路径、以 `./` 或 `../` 开头的相对路径。普通字符串（如 `files/a.docx`）不会被识别为 URL。不能传 `null` 或 `undefined`。 |
 
 URL 打开示例：
@@ -147,7 +147,7 @@ const { widget } = await OfficeSdk.openfile({
   file: "https://example.com/files/report.xlsx"
 });
 
-await widget.mount("#office-container").render();
+await widget.render("#office-container");
 ```
 
 ## options
@@ -157,6 +157,7 @@ type OfficeSdkOpenOptions = {
   userData?: OfficeSdkUser | null;
   uiOptions?: OfficeSdkUiOptions;
   mode?: OfficeSdkOpenMode;
+  onClose?: (reason: string) => void | Promise<void>;
 };
 
 type OfficeSdkUser = {
@@ -185,6 +186,7 @@ type OfficeSdkOpenMode = {
 | `uiOptions.showBottomBar` | 是否显示底部状态栏。不传时使用 SDK 默认布局。 |
 | `mode.readOnly` | 是否以只读模式打开。`true` 时 SDK 会在文档加载后设置只读状态。 |
 | `mode.lang` | 语言，例如 `zh-CN`、`en-US`。不传时依次回退到 `window.lang`、`<html lang>`、浏览器语言。 |
+| `onClose` | 接管 UI 发起的关闭请求。不传时保留默认关闭逻辑；传入空函数可忽略关闭请求。 |
 
 ## 返回值
 
@@ -195,8 +197,7 @@ type OfficeWidgetOpenResult = {
 };
 
 type OfficeWidgetApp = {
-  mount(target: string | HTMLElement): OfficeWidgetApp;
-  render(): Promise<OfficeRenderedApp>;
+  render(target: string | HTMLElement): Promise<OfficeRenderedApp | null>;
   close(): Promise<void>;
   readonly docId: string;
   readonly docType: number;
@@ -212,23 +213,27 @@ type OfficeWidgetApp = {
 | `2` | Excel / XLSX |
 | `3` | PowerPoint / PPTX |
 
-`widget.mount(target)` 支持：
+`widget.render(target)` 将文档挂载到指定容器，等待文档就绪后返回公开的 `app` 对象。打开期间文档关闭时返回 `null`。
+
+`target` 可以是 `HTMLElement`、元素 ID 或以 `#`、`.`、`[` 开头的 CSS 选择器。例如，`"office-container"`、`"#office-container"` 和对应的 DOM 元素均可使用。
 
 ```ts
-widget.mount("#office-container");
-widget.mount("office-container");
-widget.mount(document.getElementById("office-container")!);
+const app = await widget.render("#office-container");
+if (app) {
+  app.Document.setZoom(120);
+  app.UndoRedo?.undo();
+}
 ```
 
-字符串以 `#`、`.` 或 `[` 开头时按 CSS 选择器处理；其他字符串按 DOM `id` 处理。不要传入以标签名或复杂组合开头的选择器，例如 `"main .office-container"`。
+同一个文档实例重复调用 `render` 会复用首次挂载。要更换容器，请先调用 `await widget.close()`，再调用 `widget.render(newTarget)`。
 
-`widget.render()` 会等待文档 ready，成功后返回当前文档的公开 `app` API 对象。后续 API 均按 `app.Component.method(...)` 调用。
+已有的 `widget.mount(target).render()` 调用仍然有效。
 
 `widget.docTypeName` 在挂载完成后通常为 `"WORD"`、`"EXCEL"`、`"PPT"`；挂载前可能为 `null`。
 
 ### widget 生命周期
 
-`widget.close()` 用于关闭当前文档实例并释放运行时资源。
+`widget.close()` 用于直接关闭当前文档实例并释放运行时资源，不触发 `onClose` 或 `CLOSE_FILE` 委托。
 
 | 方法 | 签名 | 说明 |
 | --- | --- | --- |
@@ -256,7 +261,7 @@ async function openFile(file: File) {
     file
   });
 
-  const app = await widget.mount("#office-container").render();
+  const app = await widget.render("#office-container");
   currentWidget = widget;
   return app;
 }
@@ -264,7 +269,7 @@ async function openFile(file: File) {
 
 ## 错误处理与排查
 
-`openfile(...)` 和 `widget.render()` 是异步方法；`widget.mount(...)` 是同步链式调用。建议使用 `try...catch` 包住打开与渲染流程，并把原始错误记录到日志中。
+`openfile(...)` 和 `widget.render(target)` 都是异步方法。建议使用 `try...catch` 包住打开与渲染流程，并把原始错误记录到日志中。
 
 ```ts
 try {
@@ -273,7 +278,7 @@ try {
     file
   });
 
-  await widget.mount("#office-container").render();
+  await widget.render("#office-container");
 } catch (error) {
   console.error("[office-sdk] open failed", error);
 }
@@ -287,8 +292,8 @@ try {
 | --- | --- | --- |
 | `no-file` | 未传入文件内容，或用户尚未选择文件。 | 确认 `fileData.file` 是有效的 `File`、`Blob`、`ArrayBuffer`、`TypedArray` 或 URL 字符串。 |
 | `missing-file-name` | 缺少 `fileName`。 | 传入带扩展名的 `fileName`，SDK 会根据扩展名识别文档类型。 |
-| `no-container` | 挂载容器不存在或尚未渲染。 | 确认 `mount(...)` 传入的选择器或 `HTMLElement` 有效，并在 DOM 挂载后调用。 |
-| `unsupported` | 文件扩展名不在支持范围内。 | 当前主流程支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`es`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`。 |
+| `no-container` | 挂载容器不存在或尚未渲染。 | 确认 `render(target)` 传入的选择器或 `HTMLElement` 有效，并在 DOM 挂载后调用。 |
+| `unsupported` | 文件扩展名不在支持范围内。 | 当前主流程支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`ett`、`et`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`、`dps`。 |
 | `asset` | `worker`、`wasm`、语言包或运行时 chunk 加载失败。 | 确认完整部署 `lib/`，服务器能访问 `worker/`、`worker/wasm/`、`locale-assets/`、`vendor/`，并正确返回 `.wasm` MIME。 |
 | `open-failed` | SDK 未返回可挂载的 `widget`。 | 记录原始错误和 `fileData`，检查文件是否损坏或运行时资源是否完整。 |
 | `cancelled` | 新的打开请求接管了当前 viewer。 | 通常无需展示为失败；重新打开文件时可忽略该错误。 |
@@ -296,7 +301,7 @@ try {
 
 ## app 组件
 
-`render()` 返回的 `app` 是当前文档类型的公开 API 对象。常见组件：
+`render(target)` 返回的 `app` 是当前文档类型的公开 API 对象。常见组件：
 
 | 文档类型 | 组件 |
 | --- | --- |
@@ -326,7 +331,7 @@ type EventStatus =
   | "duplicated event callback"
   | "no such callback";
 
-component.addEventListener(eventName, handler): EventStatus;
+component.addEventListener(eventName, handler, takeover?: boolean): EventStatus;
 component.removeEventListener(eventName, handler): EventStatus;
 ```
 
@@ -356,7 +361,7 @@ const removeStatus = app.Selection.removeEventListener("SELECTION_CHANGE", onSel
 | 查找面板请求 | `app.Finder` | `DOCX_OPEN_FIND_UI`、`XLSX_OPEN_FIND_UI` |
 | 撤销重做状态变化 | `app.UndoRedo` | `UNDO_REDO_STATE_CHANGE` |
 
-传入不属于当前组件的事件名会返回 `"no such event"`。组件事件不接收 `options` 参数；如果只需要触发一次，可以在回调中主动解绑：
+传入不属于当前组件的事件名会返回 `"no such event"`。第三个参数 `takeover` 默认为 `false`，表示追加监听；传入 `true` 会替换该事件已有的全部处理器，包括默认逻辑。它是布尔值，不接收 DOM 事件的 `options` 对象。如果只需要触发一次，可以在回调中主动解绑：
 
 ```ts
 function onExportReady() {
@@ -366,6 +371,35 @@ function onExportReady() {
 
 app.Document.addEventListener("DOCUMENT_EXPORT_READY", onExportReady);
 ```
+
+### 文档关闭委托
+
+在打开选项中传入 `onClose`，可在 `render(target)` 之前注册关闭委托，首次打开失败后的关闭请求也能接管：
+
+```ts
+const { widget } = await OfficeSdk.openfile(fileData, {
+  onClose: async (reason) => {
+    // 在这里显示业务弹窗或安排重试。
+    console.log("close requested:", reason);
+  }
+});
+
+await widget.render("#office-container");
+```
+
+不传 `onClose` 时沿用默认行为；`onClose: () => {}` 会忽略关闭请求。回调完全替代默认关闭逻辑，SDK 不会在回调结束后继续自动关闭。
+
+文档成功渲染后，也可像接管 `OPEN_FILE` 一样接管 `Document` 的 `CLOSE_FILE` 事件：
+
+```ts
+app.Document.addEventListener("CLOSE_FILE", async (reason) => {
+  console.log("close requested:", reason);
+}, true);
+
+await app.Document.closeFile("close");
+```
+
+`Document.closeFile(reason?: string): Promise<void>` 发起关闭委托，默认 reason 为 `"close"`。UI 使用的 reason 包括 `"file-open-failed"`、`"file-password-cancelled"` 和 `"unsupported-file-type"`。省略监听器的第三个参数 `true` 只会追加处理器，不能阻止默认关闭。需要直接释放实例时调用 `await widget.close()`。
 
 
 

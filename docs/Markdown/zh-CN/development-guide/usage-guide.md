@@ -34,8 +34,8 @@ const { docType, widget } = await OfficeSdk.openfile(
   }
 );
 
-const app = await widget.mount("#office-container").render();
-app.Document.setZoom(120);
+const app = await widget.render("#office-container");
+app?.Document.setZoom(120);
 ```
 
 ## openfile 签名
@@ -62,7 +62,7 @@ type OfficeWidgetFileData = {
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `docId` | 否 | 文档 ID，用于缓存和实例生命周期标识。不传时 SDK 会根据文件信息生成。 |
-| `fileName` | 是 | 文件名，用扩展名判断类型。当前 `openfile(...)` 支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`es`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`。 |
+| `fileName` | 是 | 文件名，用扩展名判断类型。当前 `openfile(...)` 支持 Word 格式 `doc`、`docx`、`docm`、`dotm`、`dotx`、`docxf`、`oform`、`wps`，Excel 格式 `xls`、`xlsx`、`xltm`、`xltx`、`xlsm`、`ett`、`et`，以及 PowerPoint 格式 `ppt`、`pptx`、`pptm`、`ppsm`、`ppsx`、`potm`、`potx`、`dps`。 |
 | `file` | 是 | 文件内容或浏览器可访问的地址。支持 `File`/`Blob`、`ArrayBuffer`、`TypedArray`，以及 `blob:`、`data:`、`http(s):`、`file:`、以 `/` 开头的绝对路径、以 `./` 或 `../` 开头的相对路径。普通字符串（如 `files/a.docx`）不会被识别为 URL。不能传 `null` 或 `undefined`。 |
 
 ## options 参数
@@ -110,8 +110,7 @@ type OfficeWidgetOpenResult = {
 };
 
 type OfficeWidgetApp = {
-  mount(target: string | HTMLElement): OfficeWidgetApp;
-  render(): Promise<OfficeRenderedApp>;
+  render(target: string | HTMLElement): Promise<OfficeRenderedApp | null>;
   close(): Promise<void>;
   readonly docId: string;
   readonly docType: number;
@@ -127,20 +126,19 @@ type OfficeWidgetApp = {
 | `2` | Excel / XLSX |
 | `3` | PowerPoint / PPTX |
 
-`widget.mount(target)` 支持 `HTMLElement` 和字符串。以 `#`、`.`、`[` 开头的字符串按 CSS 选择器处理，其他字符串按 DOM 元素 id 处理：
+`widget.render(target)` 将文档挂载到指定容器，等待文档就绪后返回公开的 `app` 对象。打开期间文档关闭时返回 `null`。
+
+`target` 可以是 `HTMLElement`、元素 ID 或以 `#`、`.`、`[` 开头的 CSS 选择器。例如，`"office-container"`、`"#office-container"` 和对应的 DOM 元素均可使用。
 
 ```ts
-widget.mount("#office-container");
-widget.mount("office-container");
-widget.mount(document.getElementById("office-container")!);
+const app = await widget.render("#office-container");
+if (app) {
+  app.Document.setZoom(120);
+  app.UndoRedo?.undo();
+}
 ```
 
-`widget.render()` 会等待文档 ready，成功后返回公开 `app` API 对象。后续可以调用：
-
-```ts
-app.Document.setZoom(120);
-app.UndoRedo.undo();
-```
+已有的 `widget.mount(target).render()` 调用仍然有效。
 
 `widget.docTypeName` 在挂载完成后通常为 `"WORD"`、`"EXCEL"`、`"PPT"`；挂载前可能为 `null`。
 
@@ -173,7 +171,7 @@ async function openFile(file: File) {
   });
 
   currentWidget = widget;
-  return widget.mount("#office-container").render();
+  return widget.render("#office-container");
 }
 
 async function disposeViewer() {
@@ -191,7 +189,7 @@ const { widget } = await OfficeSdk.openfile({
   file: "https://example.com/report.xlsx"
 });
 
-const app = await widget.mount("#office-container").render();
+const app = await widget.render("#office-container");
 ```
 
 ## 重新打开文件
@@ -210,7 +208,7 @@ async function replaceFile(file) {
     file
   });
 
-  const app = await widget.mount("#office-container").render();
+  const app = await widget.render("#office-container");
   currentWidget = widget;
   return app;
 }
@@ -225,13 +223,15 @@ function onUndoRedoStateChange() {
   console.log("undo/redo changed");
 }
 
-const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
+if (app?.UndoRedo) {
+  const status = app.UndoRedo.addEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 
-if (status !== "ok") {
-  console.warn(status);
+  if (status !== "ok") {
+    console.warn(status);
+  }
+
+  app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 }
-
-app.UndoRedo.removeEventListener("UNDO_REDO_STATE_CHANGE", onUndoRedoStateChange);
 ```
 
 各文档类型支持的事件名和 payload 见 [API Reference](../api-reference/README.md)。

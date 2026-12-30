@@ -47,7 +47,7 @@ SharedWorker 和 IndexedDB 是当前打开流程的必需能力。除了检查 A
 
 ## 第三步：按需预加载
 
-加载 `UI.js` 时 SDK 会自动插入 `/office-sdk/style.css`，通常不需要手动在页面中引入样式。
+SDK 在首次渲染时自动加载 `/office-sdk/style.css`，通常无需手动引入样式。
 
 如果希望样式更早下载、减少首次渲染等待，也可以在页面头部提前声明：
 
@@ -130,7 +130,7 @@ async function openOfficeFile(file) {
     }
   );
 
-  const app = await widget.mount("#office-container").render();
+  const app = await widget.render("#office-container");
   return { widget, app };
 }
 ```
@@ -209,7 +209,7 @@ const { widget } = await OfficeSdk.openfile(
 
 ### 1. 为什么会提示挂载节点找不到？
 
-`widget.mount(...)` 接收 `HTMLElement` 或字符串。以 `#`、`.`、`[` 开头的字符串按 CSS 选择器处理，其他字符串按 DOM 元素 id 处理。请确认：
+`widget.render(target)` 接收 `HTMLElement` 或字符串。以 `#`、`.`、`[` 开头的字符串按 CSS 选择器处理，其他字符串按 DOM 元素 id 处理。请确认：
 
 - 传入的选择器在当前页面中存在
 - 调用时页面 DOM 已经完成渲染

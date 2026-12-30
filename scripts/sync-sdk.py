@@ -24,6 +24,10 @@ PRESERVED = {
     "legal.txt",
     "THIRD_PARTY_NOTICES",
 }
+VENDOR_DOCS = (
+    "vendor/formator/THIRD_PARTY_NOTICES.md",
+    "vendor/formator/licenses/README.md",
+)
 
 
 def relative_path(value):
@@ -67,8 +71,10 @@ def clean_template_metadata(path):
     path.write_bytes(output.getvalue())
 
 
-def sync_sdk(archive_path):
+def sync_sdk(archive_path, *, runtime_only=False):
     lib = ROOT / "lib"
+    extra_dirs = () if runtime_only else ("docs", "examples", "shared")
+    vendor_docs = VENDOR_DOCS if runtime_only else ()
     package = json.loads((lib / "package.json").read_text())
     previous = json.loads((lib / "manifest.json").read_text())
     managed_paths = []
@@ -86,14 +92,15 @@ def sync_sdk(archive_path):
                     raise ValueError(f"Expected external/ archive root: {entry.filename}")
                 if stat.S_ISLNK(entry.external_attr >> 16):
                     raise ValueError(f"Archive symlinks are not supported: {entry.filename}")
-            archive.extractall(temporary)
+                if not runtime_only or path.is_relative_to("external/lib"):
+                    archive.extract(entry, temporary)
 
         source = Path(temporary) / "external"
         incoming = source / "lib"
         for name in ["UI.js", "UI.runtime.js", "UI.d.ts", "style.css", "manifest.json"]:
             if not (incoming / name).is_file():
                 raise ValueError(f"Missing external/lib/{name}")
-        for name in ["docs", "examples", "shared"]:
+        for name in extra_dirs:
             if not (source / name).is_dir():
                 raise ValueError(f"Missing external/{name}/")
 
@@ -106,10 +113,32 @@ def sync_sdk(archive_path):
                 raise ValueError(f"Missing Runtime resource: {value}")
 
         (incoming / "vendor/formator/readme.md").unlink(missing_ok=True)
-        (source / "examples/full-evaluation/README.md").unlink(missing_ok=True)
         for sample in (incoming / "locale-assets/deploy/sample").rglob("blank.*"):
             if sample.suffix in {".docx", ".xlsx", ".pptx"}:
                 clean_template_metadata(sample)
+
+        destinations = [lib / name for name in managed_paths + ["package.json"]]
+        destinations.extend(lib / name for name in vendor_docs)
+        if not runtime_only:
+            (source / "examples/full-evaluation/README.md").unlink(missing_ok=True)
+            destinations.append(ROOT / "examples/full-evaluation/assets")
+        for name in ("lib", *extra_dirs):
+            for path in (source / name).rglob("*"):
+                if name == "lib" and path.relative_to(incoming).parts[0] in PRESERVED:
+                    continue
+                destinations.append(ROOT / path.relative_to(source))
+        for destination in destinations:
+            for path in [destination, *destination.parents]:
+                if path == ROOT:
+                    break
+                if path.is_symlink():
+                    raise ValueError(f"Refusing to modify a symlink destination: {path}")
+
+        # vendor/ is replaced as a unit. Keep the reviewed docs alongside new assets.
+        for name in vendor_docs:
+            if (lib / name).is_file():
+                (incoming / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(lib / name, incoming / name)
 
         runtime_files = sorted(
             f"./{path.name}"
@@ -134,20 +163,6 @@ def sync_sdk(archive_path):
             if not any(fnmatch.fnmatchcase(name, pattern) for pattern in package["files"]):
                 package["files"].append(name)
 
-        destinations = [lib / name for name in managed_paths + ["package.json"]]
-        destinations.append(ROOT / "examples/full-evaluation/assets")
-        for name in ["lib", "docs", "examples", "shared"]:
-            for path in (source / name).rglob("*"):
-                if name == "lib" and path.relative_to(incoming).parts[0] in PRESERVED:
-                    continue
-                destinations.append(ROOT / path.relative_to(source))
-        for destination in destinations:
-            for path in [destination, *destination.parents]:
-                if path == ROOT:
-                    break
-                if path.is_symlink():
-                    raise ValueError(f"Refusing to modify a symlink destination: {path}")
-
         current_names = {path.name for path in incoming.iterdir()}
         for name in managed_paths:
             if name not in current_names and name not in PRESERVED:
@@ -162,13 +177,14 @@ def sync_sdk(archive_path):
             else:
                 shutil.copy2(path, destination)
 
-        remove_generated(ROOT / "examples/full-evaluation/assets")
-        for name in ["docs", "examples", "shared"]:
+        if not runtime_only:
+            remove_generated(ROOT / "examples/full-evaluation/assets")
+        for name in extra_dirs:
             shutil.copytree(source / name, ROOT / name, dirs_exist_ok=True)
         (lib / "package.json").write_text(json.dumps(package, indent=2) + "\n")
         (lib / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
-    print(f"Synced {archive_path} into {ROOT}")
+    print(f"Synced {archive_path} into {lib if runtime_only else ROOT}")
     print(f"Package: {package['name']}@{package['version']}")
     print(f"Runtime: {len(runtime_files)} files, {len(runtime_directories)} directories")
     print(f"Rebuild the local package with: cd {lib} && npm pack")
@@ -177,8 +193,12 @@ def sync_sdk(archive_path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="Path to the new external.zip")
+    parser.add_argument(
+        "--runtime-only", action="store_true",
+        help="Update lib/ only, keeping local vendor docs and skipping docs/, examples/ and shared/.",
+    )
     arguments = parser.parse_args()
     try:
-        sync_sdk(arguments.archive)
+        sync_sdk(arguments.archive, runtime_only=arguments.runtime_only)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
         parser.exit(1, f"Sync failed: {error}\n")
